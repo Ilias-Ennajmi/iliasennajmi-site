@@ -500,7 +500,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .essay-body a { color: #000 !important; text-decoration: underline; }
   .essay-body img { border: none !important; }
   .essay-body::after {
-    content: "You printed a website about digital behavior. Bold move. — iliasennajmi.com";
+    content: "You printed a website about digital behavior. Bold move. — ennajmi.space";
     display: block;
     margin-top: 2.5rem;
     padding-top: 1rem;

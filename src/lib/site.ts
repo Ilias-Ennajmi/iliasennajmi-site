@@ -6,7 +6,7 @@
  * linking to a bare corporate homepage.
  */
 export const SITE = {
-  email: 'hello@iliasennajmi.com',
+  email: 'hello@ennajmi.space',
   social: {
     linkedin: 'https://www.linkedin.com/in/ilias-ennajmi/' as string | null,
     instagram: 'https://www.instagram.com/ilias.ennajmi/' as string | null,
