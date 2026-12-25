@@ -82,8 +82,8 @@ const plain = (title: string) => oneLine(title).replace(/<[^>]+>/g, '');
     </div>
 
     <nav class="pager" aria-label="More cases">
-      <a href={`/portfolio/work/${prev.slug}/`}><span class="label">Previous case</span><p>← <Fragment set:html={oneLine(prev.title)} /></p></a>
-      <a href={`/portfolio/work/${next.slug}/`}><span class="label">Next case</span><p><Fragment set:html={oneLine(next.title)} /> →</p></a>
+      <a href={`/portfolio/work/${prev.slug}/`} rel="prev" data-key="ArrowLeft"><span class="label">Previous case</span><p>← <Fragment set:html={oneLine(prev.title)} /></p></a>
+      <a href={`/portfolio/work/${next.slug}/`} rel="next" data-key="ArrowRight"><span class="label">Next case</span><p><Fragment set:html={oneLine(next.title)} /> →</p></a>
     </nav>
   </div></div>
 </PortfolioLayout>

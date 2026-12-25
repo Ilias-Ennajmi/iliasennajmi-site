@@ -205,6 +205,15 @@ const serifItalic = view !== 'contact';
       s.addEventListener('pointerup', () => { d = false; s.classList.remove('grab'); place(); });
     });
 
+    /* ---- cases: arrow keys step to the previous / next case ---- */
+    addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const a = document.querySelector<HTMLAnchorElement>(`.pager a[data-key="${e.key}"]`);
+      if (a) { e.preventDefault(); location.href = a.href; }
+    });
+
     /* ---- print: open every folded section first, so the PDF has it all ---- */
     const opened: HTMLDetailsElement[] = [];
     addEventListener('beforeprint', () => { document.querySelectorAll('details:not([open])').forEach((d) => { (d as HTMLDetailsElement).open = true; opened.push(d as HTMLDetailsElement); }); });
