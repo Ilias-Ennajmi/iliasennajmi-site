@@ -23,8 +23,10 @@ interface Props {
   title: string;
   description: string;
   view: View;
+  /** Path of the link-preview image; the portfolio cover when absent. */
+  ogImage?: string;
 }
-const { title, description, view } = Astro.props;
+const { title, description, view, ogImage: ogPath } = Astro.props;
 const active = view === 'case' ? 'work' : view;
 
 const tabs = [
@@ -34,7 +36,8 @@ const tabs = [
   { key: 'about', href: '/portfolio/about/', label: 'About', icon: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-3.6 3.4-5.5 7-5.5s6.4 1.9 7 5.5"/>' },
   { key: 'contact', href: '/portfolio/contact/', label: 'Contact', icon: '<rect x="3.5" y="6" width="17" height="12.5" rx="1.5"/><path d="m4 7.5 8 6 8-6"/>' },
 ];
-const ogImage = new URL('/portfolio/og.png', Astro.site).toString();
+const ogImage = new URL(ogPath || '/portfolio/og.jpg', Astro.site).toString();
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
 // The serif is an accent: upright only in the cover wordmark, italic for the
 // emphasised word of a page title. Contact has neither, so it preloads none.
 const serifUpright = view === 'home';
@@ -55,6 +58,8 @@ const serifItalic = view !== 'contact';
   {serifUpright && <link rel="preload" href={serifUrl} as="font" type="font/woff2" crossorigin />}
   {serifItalic && <link rel="preload" href={serifItalicUrl} as="font" type="font/woff2" crossorigin />}
   <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:site_name" content="Ilias Ennajmi · Portfolio" />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
   <meta property="og:image" content={ogImage} />
@@ -97,7 +102,7 @@ const serifItalic = view !== 'contact';
   </main>
 
   <footer class="gut"><div class="wrap foot">
-    <p class="q"><img class="q-face" src="/portfolio/img/face-warm.webp" alt="" width="705" height="890" loading="lazy" />Have a brief, or half of one?</p>
+    <p class="q"><img class="q-face" src="/portfolio/img/face-warm-w160.webp" alt="" width="705" height="890" loading="lazy" />Have a brief, or half of one?</p>
     <div class="fa">
       <a class="btn" href="/portfolio/contact/">Start a brief <span>→</span></a>
       <button class="btn ghost" type="button" data-copy={SITE.email}>Copy email address</button>
@@ -210,7 +215,8 @@ const serifItalic = view !== 'contact';
       };
       form.addEventListener('input', build);
       form.addEventListener('change', build);
-      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('submit', () => { const b = document.querySelector<HTMLButtonElement>('button[form="briefForm"]'); if (b) { b.disabled = true; b.textContent = 'Sending…'; } });
+      addEventListener('pageshow', () => { const b = document.querySelector<HTMLButtonElement>('button[form="briefForm"]'); if (b && b.disabled) { b.disabled = false; b.innerHTML = 'Send the brief <span>→</span>'; } });
       build();
       const copyBtn = byId('briefCopy');
       copyBtn?.addEventListener('click', () => copyText(out.textContent || '', copyBtn));

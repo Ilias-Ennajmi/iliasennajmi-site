@@ -1,0 +1,24 @@
+---
+import PortfolioLayout from '../../../layouts/PortfolioLayout.astro';
+import { SITE } from '../../../lib/site';
+---
+<PortfolioLayout view="contact" title="Brief sent · Ilias Ennajmi" description="Your brief is in my inbox.">
+  <div class="gut"><div class="wrap">
+    <header class="grid page-head sent-head">
+      <img class="stamp sent-stamp" src="/portfolio/img/stamp_round.webp" alt="" width="320" height="316" />
+      <span class="eyebrow">Contact · received</span>
+      <h1 class="display">Brief <em>received.</em></h1>
+      <p class="lede">It's in my inbox now. I'll reply to the address you gave. If it doesn't show up, check your spam folder, or write to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+      <div class="sent-act">
+        <a class="btn" href="/portfolio/work/">Look at the work <span>→</span></a>
+        <a class="btn ghost" href="/">Read the essays</a>
+      </div>
+    </header>
+  </div></div>
+</PortfolioLayout>
+<style>
+  .sent-head { position: relative; min-height: 52svh; align-content: center; }
+  .sent-stamp { position: absolute; right: 4%; top: 8%; width: clamp(90px, 14vw, 150px); transform: rotate(-12deg); opacity: .9; }
+  .sent-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 1.6rem; }
+  .sent-head .lede a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+</style>

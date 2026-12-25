@@ -108,3 +108,25 @@ export const CASES: PortfolioCase[] = [
     note: 'Forty churn calls. Not one person said "price" first. They all said "nobody told me".',
   },
 ];
+
+/** Photos that also ship as a 1000px-wide copy (name-w1000.webp). */
+const WIDE = new Set(['binder', 'cup', 'film', 'ooh', 'phone', 'stay']);
+
+/** srcset for a portfolio image: the 1000px copy when one exists, plus the original. */
+export function srcsetFor(src: string, fullWidth = 2000): string | undefined {
+  const m = src.match(/\/([\w-]+)\.webp$/);
+  if (!m || !WIDE.has(m[1])) return undefined;
+  return `${src.replace(/\.webp$/, '-w1000.webp')} 1000w, ${src} ${fullWidth}w`;
+}
+
+
+/** Intrinsic size of the case photos, so the browser can reserve their space. */
+const DIMS: Record<string, [number, number]> = {
+  ooh: [2000, 1131], cup: [2000, 1131], stay: [2000, 1131], film: [1600, 905],
+  phone: [1200, 1490], workshop: [900, 900], tram: [900, 900],
+};
+export function dimsOf(src: string): { width?: number; height?: number } {
+  const m = src.match(/\/([\w-]+)\.webp$/);
+  const d = m && DIMS[m[1]];
+  return d ? { width: d[0], height: d[1] } : {};
+}

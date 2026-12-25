@@ -22,7 +22,7 @@ const doors = [
         ))}
       </ul>
       <span class="label drag-hint">↑ These move. Drag them.</span>
-      <img class="sticker s-compass" src="/portfolio/img/compass.webp" alt="" draggable="false" loading="lazy">
+      <img class="sticker s-compass" src="/portfolio/img/compass.webp" alt="" draggable="false" width="320" height="364">
       <img class="sticker s-magnet" src="/portfolio/img/magnet.webp" alt="" draggable="false" loading="lazy">
       <img class="sticker s-hook" src="/portfolio/img/hook.webp" alt="" draggable="false" loading="lazy">
       <img class="sticker s-gears" src="/portfolio/img/gears.webp" alt="" draggable="false" loading="lazy">
@@ -31,22 +31,28 @@ const doors = [
     <div class="sec">
       <div class="sec-head"><span class="label">Or write the brief here</span><span class="label">Five questions · about two minutes</span></div>
       <div class="brief-grid">
-        <form class="bform" id="briefForm" novalidate>
+        <form class="bform" id="briefForm" method="POST" action="https://api.web3forms.com/submit">
+          <input type="hidden" name="access_key" value="481caace-3748-4a49-9b59-4126cb718b94" />
+          <input type="hidden" name="subject" value="New brief from the portfolio" />
+          <input type="hidden" name="from_name" value="Portfolio brief" />
+          <input type="hidden" name="redirect" value={new URL('/portfolio/contact/sent/', Astro.site).toString()} />
+          <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
           <fieldset><legend>What do you need?</legend><div class="chips">
             <label><input type="radio" name="need" id="need1" value="Launch something" checked><span>Launch something</span></label>
             <label><input type="radio" name="need" id="need2" value="Grow something"><span>Grow something</span></label>
             <label><input type="radio" name="need" id="need3" value="Fix the message"><span>Fix the message</span></label>
             <label><input type="radio" name="need" id="need4" value="Not sure yet"><span>Not sure yet</span></label>
           </div></fieldset>
-          <div class="field"><label for="bBrand">Company or brand</label><input id="bBrand" type="text" autocomplete="organization" placeholder="Name"></div>
-          <div class="field"><label for="bWhen">When does it need to happen?</label><select id="bWhen"><option>This month</option><option>Next quarter</option><option>Later this year</option><option>No deadline yet</option></select></div>
-          <div class="field wide"><label for="bProblem">The problem, in a sentence or two</label><textarea id="bProblem" rows="3" placeholder="What isn't working, or what has to happen?"></textarea></div>
-          <div class="field wide"><label for="bReply">Where should I reply?</label><input id="bReply" type="email" autocomplete="email" placeholder="you@company.com"></div>
+          <div class="field"><label for="bBrand">Company or brand</label><input id="bBrand" name="company" type="text" autocomplete="organization" placeholder="Name"></div>
+          <div class="field"><label for="bWhen">When does it need to happen?</label><select id="bWhen" name="timing"><option>This month</option><option>Next quarter</option><option>Later this year</option><option>No deadline yet</option></select></div>
+          <div class="field wide"><label for="bProblem">The problem, in a sentence or two</label><textarea id="bProblem" name="problem" rows="3" required placeholder="What isn't working, or what has to happen?"></textarea></div>
+          <div class="field wide"><label for="bReply">Where should I reply?</label><input id="bReply" name="email" type="email" required autocomplete="email" placeholder="you@company.com"></div>
         </form>
         <div class="bout">
           <span class="label">Your brief</span>
           <pre id="briefOut" tabindex="0" aria-live="polite"></pre>
-          <div class="bact"><button class="btn" id="briefCopy" type="button">Copy the brief</button><span class="bhint">Then paste it into an email to <b>{SITE.email}</b></span></div>
+          <div class="bact"><button class="btn" type="submit" form="briefForm">Send the brief <span>→</span></button><button class="btn ghost" id="briefCopy" type="button">Copy it instead</button></div>
+          <p class="bhint">It comes straight to my inbox. Prefer your own email? Copy it and send it to <b>{SITE.email}</b>.</p>
         </div>
       </div>
     </div>

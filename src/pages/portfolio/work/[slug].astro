@@ -1,6 +1,6 @@
 ---
 import PortfolioLayout from '../../../layouts/PortfolioLayout.astro';
-import { CASES, type PortfolioCase } from '../../../lib/portfolio';
+import { CASES, srcsetFor, dimsOf, type PortfolioCase } from '../../../lib/portfolio';
 
 export function getStaticPaths() {
   return CASES.map((c, i) => ({
@@ -18,7 +18,7 @@ const { c, prev, next } = Astro.props;
 const oneLine = (title: string) => title.replace('<br>', ' ');
 const plain = (title: string) => oneLine(title).replace(/<[^>]+>/g, '');
 ---
-<PortfolioLayout view="case" title={`${plain(c.title)} · Ilias Ennajmi`} description={c.summary}>
+<PortfolioLayout view="case" title={`${plain(c.title)} · Ilias Ennajmi`} description={c.summary} ogImage={`/portfolio/og-${c.slug}.jpg`}>
   <div class="gut"><div class="wrap">
     <div class="runhead">
       <a class="label" href="/portfolio/work/">← All work</a>
@@ -37,7 +37,7 @@ const plain = (title: string) => oneLine(title).replace(/<[^>]+>/g, '');
     </header>
 
     <figure class="plate">
-      <img src={c.hero.src} alt={c.hero.alt} width="2000" height="1131" fetchpriority="high" />
+      <img src={c.hero.src} srcset={srcsetFor(c.hero.src)} sizes="(max-width: 1340px) 92vw, 1240px" alt={c.hero.alt} width="2000" height="1131" fetchpriority="high" />
       <figcaption><span class="label">Fig. <b>01</b> · {c.hero.kind}</span>{c.hero.note && <span class="label">{c.hero.note}</span>}</figcaption>
     </figure>
 
@@ -46,15 +46,15 @@ const plain = (title: string) => oneLine(title).replace(/<[^>]+>/g, '');
         {c.beats.map(([label, text]) => (
           <div class="beat"><span class="label">{label}</span><p>{text}</p></div>
         ))}
-        <div class="aside"><img class="aside-face" src="/portfolio/img/face-thinking.webp" alt="" width="704" height="890" loading="lazy" /><span class="label">What I was thinking</span><p>{c.note}</p></div>
+        <div class="aside"><img class="aside-face" src="/portfolio/img/face-thinking-w320.webp" alt="" width="320" height="405" loading="lazy" /><span class="label">What I was thinking</span><p>{c.note}</p></div>
       </div>
       <figure class="plate col-b">
-        <img src={c.fig2.src} alt={c.fig2.alt} loading="lazy" />
+        <img src={c.fig2.src} srcset={srcsetFor(c.fig2.src, c.fig2.src.includes("phone") ? 1200 : c.fig2.src.includes("film") ? 1600 : 2000)} sizes="(max-width: 900px) 92vw, 620px" alt={c.fig2.alt} {...dimsOf(c.fig2.src)} loading="lazy" />
         <figcaption><span class="label">Fig. <b>02</b> · {c.fig2.kind}</span>{c.fig2.note && <span class="label">{c.fig2.note}</span>}</figcaption>
       </figure>
       {c.fig3 && (
         <figure class="plate col-full">
-          <img src={c.fig3.src} alt={c.fig3.alt} loading="lazy" />
+          <img src={c.fig3.src} srcset={srcsetFor(c.fig3.src, c.fig3.src.includes("phone") ? 1200 : c.fig3.src.includes("film") ? 1600 : 2000)} sizes="(max-width: 900px) 92vw, 620px" alt={c.fig3.alt} {...dimsOf(c.fig3.src)} loading="lazy" />
           <figcaption><span class="label">Fig. <b>03</b> · {c.fig3.kind}</span>{c.fig3.note && <span class="label">{c.fig3.note}</span>}</figcaption>
         </figure>
       )}
@@ -75,7 +75,7 @@ const plain = (title: string) => oneLine(title).replace(/<[^>]+>/g, '');
       </dl>
       {c.process && (
         <figure class="plate process">
-          <img src={c.process.src} alt={c.process.alt} loading="lazy" />
+          <img src={c.process.src} alt={c.process.alt} {...dimsOf(c.process.src)} loading="lazy" />
           <figcaption><span class="label">Fig. <b>04</b> · {c.process.kind}</span></figcaption>
         </figure>
       )}
