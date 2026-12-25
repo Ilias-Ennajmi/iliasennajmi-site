@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Resvg } from '@resvg/resvg-js';
+import sharp from 'sharp';
 
 const out = (p) => path.join('public', p);
 const jobs = [];
@@ -28,11 +29,14 @@ fs.mkdirSync(out('face'), { recursive: true });
 let made = 0;
 for (const j of jobs) {
   try {
-    if (fs.existsSync(j.dest) && fs.statSync(j.dest).mtimeMs >= fs.statSync(j.src).mtimeMs) continue;
+    const webp = j.dest.replace(/\.png$/, '.webp');
+    if (fs.existsSync(j.dest) && fs.existsSync(webp) && fs.statSync(j.dest).mtimeMs >= fs.statSync(j.src).mtimeMs) continue;
   } catch { /* render */ }
   const svg = fs.readFileSync(j.src, 'utf8').replace(/ width="\d+" height="\d+" preserveAspectRatio="none"/, '');
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: j.width }, background: 'rgba(0,0,0,0)' }).render().asPng();
   fs.writeFileSync(j.dest, png);
+  // The site serves the WebP copy (a third of the size); the PNG stays as the source raster.
+  await sharp(png).webp({ lossless: true, effort: 6 }).toFile(j.dest.replace(/\.png$/, '.webp'));
   made++;
 }
 console.log(`[rasterize] ${jobs.length} rasters, ${made} rendered`);

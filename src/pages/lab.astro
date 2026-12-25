@@ -114,7 +114,7 @@ const shareUrl = new URL('/lab/', Astro.site).toString();
 
     {experiments.map((x, i) => (
       <section class="lab-exp" id={`exp-${x.id}`} aria-labelledby={`exp-${x.id}-title`}>
-        <div class="lab-exp-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}<img src={`/illus/lab-${x.id}-280.png`} alt="" class="illus lab-instrument" loading="lazy" decoding="async" width="200" height="200" /></div>
+        <div class="lab-exp-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}<img src={`/illus/lab-${x.id}-280.webp`} alt="" class="illus lab-instrument" loading="lazy" decoding="async" width="200" height="200" /></div>
         <div class="lab-exp-body">
           <div class="lab-exp-head">
             <span class="lab-exp-effect">{x.effect}</span>
@@ -311,7 +311,7 @@ const shareUrl = new URL('/lab/', Astro.site).toString();
       const a = document.createElement('a');
       a.className = 'lab-btn lab-btn-go lab-next';
       a.href = next ? `#${next.id}` : '#lab-file-title';
-      a.innerHTML = next ? 'Next experiment <img src="/illus/manicule-120.png" alt="" class="illus manicule m-arrow" width="30" height="20">' : 'Your case file <img src="/illus/manicule-120.png" alt="" class="illus manicule m-arrow" width="30" height="20">';
+      a.innerHTML = next ? 'Next experiment <img src="/illus/manicule-120.webp" alt="" class="illus manicule m-arrow" width="30" height="20">' : 'Your case file <img src="/illus/manicule-120.webp" alt="" class="illus manicule m-arrow" width="30" height="20">';
       actions.prepend(a);
       }, 0);
     };

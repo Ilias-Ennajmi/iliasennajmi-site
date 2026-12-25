@@ -68,7 +68,7 @@ const [lead, ...rest] = posts;
       {lead && (
         <a href={lead.href} class="charge lead-card" data-reveal style="position:relative;display:block;border-top:1px solid var(--coal-line);border-bottom:1px solid var(--coal-line);padding:clamp(2rem,4vw,3.4rem) 0;transition:transform .4s cubic-bezier(.2,.7,.2,1);">
           <div style="position:absolute;left:-14px;top:14%;bottom:14%;width:3px;background:var(--acc);"></div>
-          {illusSet.has(lead.id) && <img src={`/illus/${lead.id}-340.png`} alt="" aria-hidden="true" class="illus illus--thumb illus--lead" loading="lazy" decoding="async" />}
+          {illusSet.has(lead.id) && <img src={`/illus/${lead.id}-340.webp`} alt="" aria-hidden="true" class="illus illus--thumb illus--lead" loading="lazy" decoding="async" />}
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:13px;margin-bottom:clamp(1rem,2vw,1.5rem);font-family:var(--mono);font-size:var(--fs-2xs);font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--ash);">
             <span style="color:var(--acc);">Latest</span>
             <span style="width:16px;height:1px;background:var(--coal-line);"></span>
@@ -85,7 +85,7 @@ const [lead, ...rest] = posts;
       )}
       {rest.map((p, i) => (
         <a href={p.href} class="charge js-row" data-reveal style="position:relative;display:grid;grid-template-columns:64px 1fr auto;gap:clamp(16px,3vw,40px);align-items:baseline;padding:clamp(1.5rem,3vw,2.2rem) 0;border-bottom:1px solid var(--coal-line);transition:padding-left .4s cubic-bezier(.2,.7,.2,1);"><span class="row-tick"></span>
-          <span style="font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.04em;color:var(--acc);padding-top:0.4rem;">{illusSet.has(p.id) ? <img src={`/illus/${p.id}-92.png`} alt="" aria-hidden="true" class="illus illus--thumb illus--row" loading="lazy" decoding="async" /> : `№ ${String(i + 2).padStart(2, '0')}`}</span>
+          <span style="font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.04em;color:var(--acc);padding-top:0.4rem;">{illusSet.has(p.id) ? <img src={`/illus/${p.id}-92.webp`} alt="" aria-hidden="true" class="illus illus--thumb illus--row" loading="lazy" decoding="async" /> : `№ ${String(i + 2).padStart(2, '0')}`}</span>
           <div style="min-width:0;">
             <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:0.55rem;font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.14em;text-transform:uppercase;color:var(--ash);">
               <span style="color:var(--acc);">{p.tag}</span>
@@ -157,7 +157,7 @@ function boot() {
     if (lead) {
       html += `<a href="${lead.href}" class="charge lead-card" data-reveal style="position:relative;display:block;border-top:1px solid var(--coal-line);border-bottom:1px solid var(--coal-line);padding:clamp(2rem,4vw,3.4rem) 0;transition:transform .4s cubic-bezier(.2,.7,.2,1);">
         <div style="position:absolute;left:-14px;top:14%;bottom:14%;width:3px;background:var(--acc);"></div>
-        ${illus.has(lead.id) ? `<img src="/illus/${lead.id}-340.png" alt="" aria-hidden="true" class="illus illus--thumb illus--lead" loading="lazy" decoding="async">` : ''}
+        ${illus.has(lead.id) ? `<img src="/illus/${lead.id}-340.webp" alt="" aria-hidden="true" class="illus illus--thumb illus--lead" loading="lazy" decoding="async">` : ''}
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:13px;margin-bottom:clamp(1rem,2vw,1.5rem);font-family:var(--mono);font-size:var(--fs-2xs);font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--ash);">
           <span style="color:var(--acc);">Latest</span>
           <span style="width:16px;height:1px;background:var(--coal-line);"></span>
@@ -174,7 +174,7 @@ function boot() {
     }
     rest.forEach((p) => {
       html += `<a href="${p.href}" class="charge js-row" data-reveal style="position:relative;display:grid;grid-template-columns:64px 1fr auto;gap:clamp(16px,3vw,40px);align-items:baseline;padding:clamp(1.5rem,3vw,2.2rem) 0;border-bottom:1px solid var(--coal-line);transition:padding-left .4s cubic-bezier(.2,.7,.2,1);"><span class="row-tick"></span>
-        <span style="font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.04em;color:var(--acc);padding-top:0.4rem;">${illus.has(p.id) ? `<img src="/illus/${p.id}-92.png" alt="" aria-hidden="true" class="illus illus--thumb illus--row" loading="lazy" decoding="async">` : esc(p.no)}</span>
+        <span style="font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.04em;color:var(--acc);padding-top:0.4rem;">${illus.has(p.id) ? `<img src="/illus/${p.id}-92.webp" alt="" aria-hidden="true" class="illus illus--thumb illus--row" loading="lazy" decoding="async">` : esc(p.no)}</span>
         <div style="min-width:0;">
           <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:0.55rem;font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.14em;text-transform:uppercase;color:var(--ash);">
             <span style="color:var(--acc);">${esc(p.tag)}</span>

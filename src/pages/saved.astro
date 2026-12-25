@@ -49,7 +49,7 @@ const tilt = (id: string) => ([...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)
       {essays.map((e) => (
         <li>
           <a href={`/essays/${e.data.id}/`} class="pp-slot" data-pp={e.data.id} style={`--r:${tilt(e.data.id)}deg;`}>
-            <span class="pp-ring"><img src={`/illus/${e.data.id}-92.png`} alt="" width="46" height="46" loading="lazy" decoding="async" class="pp-art" /></span>
+            <span class="pp-ring"><img src={`/illus/${e.data.id}-92.webp`} alt="" width="46" height="46" loading="lazy" decoding="async" class="pp-art" /></span>
             <span class="pp-name">{e.data.title}</span>
             <span class="pp-date" data-pp-date>Not yet</span>
           </a>

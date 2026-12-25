@@ -99,7 +99,7 @@ const markFor = (i: number) => marks[i % marks.length];
       {all.map((e, i) => (
         <li class="tx-row" data-tag={e.tag} data-strand={e.strand}>
           <a href={e.href} class="charge tx-link m-lift">
-            <span class="tx-no">{hasIllustration(e.id) ? <img src={`/illus/${e.id}-92.png`} alt="" aria-hidden="true" class="illus illus--thumb illus--row" loading="lazy" decoding="async" /> : String(i + 1).padStart(2, '0')}</span>
+            <span class="tx-no">{hasIllustration(e.id) ? <img src={`/illus/${e.id}-92.webp`} alt="" aria-hidden="true" class="illus illus--thumb illus--row" loading="lazy" decoding="async" /> : String(i + 1).padStart(2, '0')}</span>
             <span class="tx-main">
               <span class="tx-meta"><span style={`color:${e.accent}`}>{e.strand}</span><span>{e.tag}</span></span>
               <span class="tx-title" style={`view-transition-name:essay-${e.id}`}>{e.title}</span>

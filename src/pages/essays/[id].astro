@@ -265,7 +265,7 @@ const epistemicLabel: Record<string, string> = {
           <div class="gd-grid">
             {effects.map((fx) => (
               <a href={`/effects/${fx.slug}/`} class="gd-card charge">
-                <img src={`/illus/lab-${fx.lab}-144.png`} alt="" width="64" height="64" loading="lazy" decoding="async" class="illus gd-art" />
+                <img src={`/illus/lab-${fx.lab}-144.webp`} alt="" width="64" height="64" loading="lazy" decoding="async" class="illus gd-art" />
                 <span class="gd-name">{fx.name}</span>
                 <span class="gd-short">{fx.short}</span>
                 <span class="gd-cta">The study, the examples, how to resist it →</span>
@@ -305,7 +305,7 @@ const epistemicLabel: Record<string, string> = {
           <span style="font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);">{prev.entry.data.tag}</span>
         </a>
         <a href={nextHref} data-next-link class="charge prevnext-link m-lift" style="background:var(--coal);border-left:1px solid var(--coal-line);display:flex;flex-direction:column;gap:0.8rem;padding:clamp(2.2rem,4vw,3.4rem) clamp(1.4rem,3vw,2.6rem);text-align:right;align-items:flex-end;transition:background .4s;">
-          <span style="display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--acc);">Next <img src="/illus/manicule-120.png" alt="" aria-hidden="true" class="illus manicule m-arrow" width="30" height="20" loading="lazy" decoding="async" /></span>
+          <span style="display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:var(--fs-xs);font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:var(--acc);">Next <img src="/illus/manicule-120.webp" alt="" aria-hidden="true" class="illus manicule m-arrow" width="30" height="20" loading="lazy" decoding="async" /></span>
           <span style="font-family:var(--display);font-weight:500;font-size:clamp(1.3rem,2.4vw,1.9rem);line-height:1.08;letter-spacing:-0.01em;text-wrap:balance;">{next.entry.data.title}</span>
           <span style="font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.12em;text-transform:uppercase;color:var(--ash);">{next.entry.data.tag}</span>
         </a>
@@ -1036,7 +1036,7 @@ const epistemicLabel: Record<string, string> = {
       const note = document.createElement('a');
       note.className = 'stamp-note';
       note.href = `/saved/?stamp=${encodeURIComponent(id)}#passport`;
-      note.innerHTML = `<span class="stamp-note-ring"><img src="/illus/${id}-92.png" alt="" width="30" height="30"></span><span><b>Stamped in your passport</b><span>See it →</span></span>`;
+      note.innerHTML = `<span class="stamp-note-ring"><img src="/illus/${id}-92.webp" alt="" width="30" height="30"></span><span><b>Stamped in your passport</b><span>See it →</span></span>`;
       document.body.appendChild(note);
       requestAnimationFrame(() => note.classList.add('is-in'));
       const hide = window.setTimeout(() => { note.classList.remove('is-in'); window.setTimeout(() => note.remove(), 500); }, 6500);

@@ -63,7 +63,7 @@ const eyesViewBox = '700 760 950 420';
 {duo ? (
   <img src={`/face-${duo}.svg`} alt="" aria-hidden="true" class={classes} style={style} loading="lazy" decoding="async" />
 ) : mode === 'stamp' ? (
-  <img src={`/face/${px}.png`} width="2048" height="2048" alt="" aria-hidden="true" class={classes} style={style} decoding="async" />
+  <img src={`/face/${px}.webp`} width="2048" height="2048" alt="" aria-hidden="true" class={classes} style={style} decoding="async" />
 ) : crop === 'eyes' ? (
   <svg class={classes} data-face={mode} viewBox={eyesViewBox} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style={style}>
     <defs>
@@ -85,7 +85,7 @@ const eyesViewBox = '700 760 950 420';
   </svg>
 ) : (
   <span class={classes} data-face={mode} style={style} aria-hidden="true">
-    <img src={`/face/${px}.png`} width="2048" height="2048" alt="" class="f-img" fetchpriority={mode === 'hero' ? 'high' : undefined} decoding="async" />
+    <img src={`/face/${px}.webp`} width="2048" height="2048" alt="" class="f-img" fetchpriority={mode === 'hero' ? 'high' : undefined} decoding="async" />
     <svg class="f-over" viewBox="0 0 2048 2048" xmlns="http://www.w3.org/2000/svg" focusable="false">
       <defs>
         <Fragment set:html={defs} />
