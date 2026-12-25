@@ -152,6 +152,27 @@ export async function quoteCard(opts: { quote: string; title: string; strand: st
   return toBlob(c);
 }
 
+/** One experiment's result, for sharing from an essay or an effect page. */
+export async function resultCard(opts: { name: string; got: boolean | null; note: string; host: string; path: string }) {
+  await fontsReady();
+  const { c, g } = canvas();
+  kicker(g, `The Lab · ${opts.name}`, EMBER);
+  g.fillStyle = INK;
+  g.font = `500 120px ${DISPLAY}`;
+  g.fillText(opts.got === true ? 'It got me.' : opts.got === false ? 'I held out.' : 'No trick,', 86, 320);
+  g.font = `italic 500 120px ${DISPLAY}`;
+  g.fillStyle = EMBER;
+  g.fillText(opts.got === true ? 'Fair enough.' : opts.got === false ? 'This time.' : 'this round.', 86, 450);
+  if (opts.note) {
+    g.fillStyle = ASH;
+    g.font = `400 44px ${BODY}`;
+    let y = 580;
+    for (const l of wrap(g, opts.note, S - 180).slice(0, 5)) { g.fillText(l, 90, y); y += 58; }
+  }
+  footer(g, 'Try it on yourself', `${opts.host}${opts.path}`);
+  return toBlob(c);
+}
+
 /** Share sheet with the image where supported, else download it. Returns what happened. */
 export async function shareImage(blob: Blob, filename: string, text: string, url: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
   const file = new File([blob], filename, { type: 'image/png' });

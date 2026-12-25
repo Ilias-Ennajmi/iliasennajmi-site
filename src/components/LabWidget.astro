@@ -20,6 +20,7 @@ interface Props {
 const { id, linkEffect = true } = Astro.props;
 const effect = effectByLab(id);
 ---
+<div class="lab-widget" data-lab-widget={id} data-lab-name={effect?.name ?? 'Experiment'}>
 {id === 'anchor' ? (
   <InteractiveAnchor />
 ) : (
@@ -36,8 +37,71 @@ const effect = effectByLab(id);
     {id === 'free' && <ZeroPrice />}
   </aside>
 )}
+  <div class="lab-after no-print" data-lab-after hidden>
+    <p class="lab-after-line" data-lab-after-line aria-live="polite"></p>
+    <div class="lab-after-acts">
+      <button type="button" class="lab-after-btn" data-lab-share>Share my result</button>
+      <a class="lab-after-link" href="/lab/">All six experiments →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { readResults, type LabId } from '../lib/lab';
+  import { resultCard, shareImage } from '../lib/sharecard';
+
+  function boot() {
+    document.querySelectorAll<HTMLElement>('[data-lab-widget]:not([data-lab-ready])').forEach((w) => {
+      w.dataset.labReady = '1';
+      const id = w.dataset.labWidget as LabId;
+      const name = w.dataset.labName || 'Experiment';
+      const after = w.querySelector<HTMLElement>('[data-lab-after]');
+      const line = w.querySelector<HTMLElement>('[data-lab-after-line]');
+      const btn = w.querySelector<HTMLButtonElement>('[data-lab-share]');
+      if (!after || !line || !btn) return;
+      const show = (fresh = false) => {
+        const r = readResults()[id];
+        if (!r) { after.hidden = true; return; }
+        const verdict = r.got === true ? 'it got you.' : r.got === false ? 'you held out.' : 'you drew the version with no trick in it.';
+        line.textContent = fresh ? verdict[0].toUpperCase() + verdict.slice(1) : `Last time you tried this, ${verdict}`;
+        after.hidden = false;
+      };
+      show();
+      document.addEventListener('lab:result', (e) => {
+        const d = (e as CustomEvent<{ id: LabId | null }>).detail;
+        if (!d || d.id === null || d.id === id) show(d?.id === id);
+      });
+      btn.addEventListener('click', async () => {
+        const r = readResults()[id];
+        if (!r) return;
+        const label = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Making the card…';
+        try {
+          const url = location.origin + location.pathname;
+          const blob = await resultCard({ name, got: r.got, note: r.note, host: location.host.replace(/^www\./, ''), path: location.pathname });
+          const verdict = r.got === true ? 'it got me' : r.got === false ? 'I held out' : 'I got the control group';
+          const how = await shareImage(blob, `${id}-result.png`, `${name}: ${verdict}. Try it on yourself:`, url);
+          btn.textContent = how === 'downloaded' ? 'Card saved' : how === 'shared' ? 'Shared' : label;
+        } catch { btn.textContent = label; }
+        btn.disabled = false;
+        setTimeout(() => { btn.textContent = label; }, 2400);
+      });
+    });
+  }
+  boot();
+  document.addEventListener('astro:page-load', boot);
+</script>
 
 <style is:global>
+  .lab-after { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: -1.2rem 0 clamp(2.4rem, 5vw, 3.6rem); padding: 14px 16px; border: 1px solid var(--coal-line, rgba(41,28,15,.16)); background: var(--card, transparent); }
+  .lab-after[hidden] { display: none; }
+  .lab-after-line { margin: 0; font-family: var(--body); font-style: italic; font-size: 1.05rem; color: var(--bone); }
+  .lab-after-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .lab-after-btn { min-height: 40px; padding: 0 16px; font-family: var(--mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; background: var(--bone); color: var(--coal); border: 1px solid var(--bone); cursor: pointer; }
+  .lab-after-btn:hover { background: var(--ember); border-color: var(--ember); color: var(--paper-hi); }
+  .lab-after-btn:disabled { opacity: .6; cursor: progress; }
+  .lab-after-link { display: inline-flex; align-items: center; min-height: 40px; font-family: var(--mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--acc, var(--ember)); text-decoration: none; }
+  .lab-after-link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .lab-embed { margin: clamp(2.4rem, 5vw, 3.6rem) 0; }
   .lab-embed-kicker {
     display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 0.9rem;
