@@ -106,6 +106,7 @@ const serifItalic = view !== 'contact';
     <div class="fa">
       <a class="btn" href="/portfolio/contact/">Start a brief <span>→</span></a>
       <button class="btn ghost" type="button" data-copy={SITE.email}>Copy email address</button>
+      <button class="btn ghost" type="button" id="printBtn">Save as PDF</button>
     </div>
     <div class="fm"><span class="label">{SITE.email}</span><span class="label">Ilias Ennajmi · Portfolio Vol. 01 · Casablanca</span></div>
   </div></footer>
@@ -203,6 +204,12 @@ const serifItalic = view !== 'contact';
       s.addEventListener('pointermove', (e) => { if (!d) return; ox = e.clientX - sx; oy = e.clientY - sy; place(' scale(1.06)'); });
       s.addEventListener('pointerup', () => { d = false; s.classList.remove('grab'); place(); });
     });
+
+    /* ---- print: open every folded section first, so the PDF has it all ---- */
+    const opened: HTMLDetailsElement[] = [];
+    addEventListener('beforeprint', () => { document.querySelectorAll('details:not([open])').forEach((d) => { (d as HTMLDetailsElement).open = true; opened.push(d as HTMLDetailsElement); }); });
+    addEventListener('afterprint', () => { opened.splice(0).forEach((d) => { d.open = false; }); });
+    byId('printBtn')?.addEventListener('click', () => print());
 
     /* ---- contact: the brief writes itself as the form is filled ---- */
     const form = byId('briefForm') as HTMLFormElement | null;

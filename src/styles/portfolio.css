@@ -741,3 +741,20 @@ html[data-view="contact"] .foot .q,html[data-view="contact"] .foot .fa{display:n
 .exp-link .t{font-size:clamp(22px,2.4vw,34px);font-weight:600;letter-spacing:-.03em;line-height:1.1;transition:color .25s}
 .exp-link:hover .t{color:var(--oxblood)}
 .exp-link:hover .btn.ghost{background:var(--ink);color:var(--ground);box-shadow:none}
+
+/* ---- print / save as PDF: the pages as a clean dossier ---- */
+@media print{
+  @page{margin:14mm 12mm}
+  html,body{background:#fff!important}
+  .dock,.totop,.hd-tools,.a11y,.skip,.fa,.sticker,.drag-hint,.bform,.bact,.bhint,.links button{display:none!important}
+  .rise,.ov,[class*="rise"]{animation:none!important;opacity:1!important}
+  .plate,figure,.case-row,.beliefs li,.svc,.vrow,.steps li,.leaflet{break-inside:avoid}
+  h1,h2,h3,.sec-title{break-after:avoid}
+  a{color:inherit;text-decoration:none}
+  .foot{margin-top:24px}
+  .badge-col,.leaflet-stamp{display:none!important}
+  .how{display:block!important}
+  figure.plate img{max-height:105mm;width:100%;object-fit:contain;object-position:left center}
+  .nav{border-bottom:1px solid #000}
+}
+@media (max-width:640px){#printBtn{display:none}}
