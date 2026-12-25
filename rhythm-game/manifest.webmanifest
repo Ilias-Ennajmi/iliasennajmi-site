@@ -1,0 +1,11 @@
+{
+  "name": "Pulse Lanes",
+  "short_name": "Pulse Lanes",
+  "description": "A touch rhythm game that turns your own songs into charts.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1b0a12",
+  "theme_color": "#1b0a12",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

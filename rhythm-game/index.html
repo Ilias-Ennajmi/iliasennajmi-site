@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pulse Lanes</title>
+<meta name="claude:search" content="Pulse Lanes is a lane-based touch rhythm game in the style of guitar and piano-tile games: notes slide down four lanes and you tap or hold them as they reach the line. You can add your own music files and the game builds charts for them automatically, with difficulty levels, practice mode, calibration and scoring. It has a dark wine-red stage with glowing blue, green and gold notes and works in portrait or landscape.">
+<meta name="theme-color" content="#1b0a12">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="Game highway"></canvas>
+
+<section id="title" class="screen on">
+  <div class="hero">
+    <h1>Pulse<br>Lanes</h1>
+    <p class="lede">Your songs, turned into a rhythm game. Tap the notes as they reach the line.</p>
+    <div class="row">
+      <button id="go-play" class="primary big">Play</button>
+      <button id="go-settings">Settings</button>
+      <button id="go-full" class="ghost">Full screen</button>
+    </div>
+    <p class="small">Wired headphones or the phone speaker keep the best timing. Bluetooth adds a delay, so calibrate with the headphones you play with.</p>
+  </div>
+</section>
+
+<section id="library" class="screen">
+  <header class="bar">
+    <button class="back" data-go="title" aria-label="Back">‹</button>
+    <h2>Songs</h2>
+    <label class="primary file">Add songs<input id="file" type="file" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac" multiple></label>
+  </header>
+  <div class="split">
+    <ul id="songs" class="songs"></ul>
+    <aside id="detail" class="detail" hidden>
+      <h3 id="d-title"></h3>
+      <p id="d-meta" class="meta"></p>
+      <p id="d-best" class="best"></p>
+      <div class="row">
+        <button id="d-play" class="primary big">Play</button>
+        <button id="d-watch">Watch</button>
+      </div>
+      <div class="field"><span>Difficulty</span><div class="seg" id="d-diff"></div></div>
+      <div class="field"><span>Lanes</span><div class="seg" id="d-lanes"></div></div>
+      <div class="field"><span>Notes follow</span><div class="seg" id="d-follow"></div></div>
+      <div class="field"><label for="d-density">Note density <output id="d-density-v"></output></label><input id="d-density" type="range" min="0.5" max="1.5" step="0.05"></div>
+      <div class="field"><span>Sync for this song</span>
+        <div class="stepper"><button data-nudge="-5">−5</button><output id="d-offset">0 ms</output><button data-nudge="5">+5</button></div>
+        <small>If every note feels late on this song only, press +.</small>
+      </div>
+      <details id="d-practice">
+        <summary>Practice</summary>
+        <div class="field"><label for="p-speed">Speed <output id="p-speed-v"></output></label><input id="p-speed" type="range" min="50" max="100" step="5" value="75"><small>Slower playback also lowers the pitch.</small></div>
+        <div class="field"><label for="p-start">Start at <output id="p-start-v"></output></label><input id="p-start" type="range" min="0" max="100" step="1" value="0"></div>
+        <div class="field"><label for="p-loop">Loop</label>
+          <select id="p-loop"><option value="0">Off</option><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></div>
+        <button id="p-go" class="primary">Start practice</button>
+      </details>
+      <div class="row tools">
+        <button id="d-regen">New pattern</button>
+        <button id="d-copy">Copy chart</button>
+        <button id="d-del" class="danger">Delete</button>
+      </div>
+      <p class="small">Charts are made automatically from the song's beats. "New pattern" keeps the timing and changes the lanes.</p>
+    </aside>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <button id="pause-btn" aria-label="Pause">II</button>
+  <div id="countdown" hidden></div>
+  <div id="pause" class="overlay" hidden>
+    <div class="card">
+      <h2>Paused</h2>
+      <button id="resume" class="primary big">Resume</button>
+      <button id="restart">Restart</button>
+      <button id="quit">Back to songs</button>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="screen">
+  <div class="res">
+    <div class="res-top">
+      <div id="r-grade" class="grade"></div>
+      <div>
+        <p id="r-lamp" class="lamp"></p>
+        <p id="r-score" class="score"></p>
+        <p id="r-sub" class="meta"></p>
+        <p id="r-best" class="best"></p>
+      </div>
+    </div>
+    <ul id="r-counts" class="counts"></ul>
+    <div class="timing">
+      <h3>Timing</h3>
+      <p id="r-timing" class="meta"></p>
+      <div id="r-hist" class="hist" aria-hidden="true"></div>
+      <div class="hist-axis"><span>early</span><span>on time</span><span>late</span></div>
+      <button id="r-apply" hidden></button>
+    </div>
+    <div class="row">
+      <button id="r-retry" class="primary big">Retry</button>
+      <button id="r-songs">Songs</button>
+    </div>
+  </div>
+</section>
+
+<section id="settings" class="screen">
+  <header class="bar">
+    <button class="back" data-go="back" aria-label="Back">‹</button>
+    <h2>Settings</h2>
+  </header>
+  <div class="settings">
+    <h3>Timing</h3>
+    <div class="set"><label for="s-audioOffset">Sound delay</label>
+      <div class="stepper"><button data-step="audioOffset:-1">−</button><input id="s-audioOffset" data-key="audioOffset" type="number" step="1" inputmode="numeric"><button data-step="audioOffset:1">+</button></div>
+      <small>Milliseconds between the game sending sound and you hearing it.</small></div>
+    <div class="set"><label for="s-inputOffset">Touch delay</label>
+      <div class="stepper"><button data-step="inputOffset:-1">−</button><input id="s-inputOffset" data-key="inputOffset" type="number" step="1" inputmode="numeric"><button data-step="inputOffset:1">+</button></div>
+      <small>Milliseconds between your tap and the game seeing it.</small></div>
+    <button id="s-calibrate" class="primary">Calibrate again</button>
+    <h3>Look</h3>
+    <div class="set"><label for="s-speed">Note speed <output data-out="speed"></output></label><input id="s-speed" data-key="speed" type="range" min="1" max="6" step="0.1"></div>
+    <div class="set check"><label for="s-tilt">Tilted 3D highway</label><input id="s-tilt" data-key="tilt" type="checkbox"></div>
+    <div class="set"><label for="s-dim">Background dim <output data-out="dim"></output></label><input id="s-dim" data-key="dim" type="range" min="0" max="90" step="5"></div>
+    <div class="set"><label for="s-effects">Hit effects <output data-out="effects"></output></label><input id="s-effects" data-key="effects" type="range" min="0" max="100" step="10"></div>
+    <div class="set check"><label for="s-earlyLate">Show early / late</label><input id="s-earlyLate" data-key="earlyLate" type="checkbox"></div>
+    <h3>Sound</h3>
+    <div class="set"><label for="s-musicVol">Music volume <output data-out="musicVol"></output></label><input id="s-musicVol" data-key="musicVol" type="range" min="0" max="100" step="5"></div>
+    <div class="set"><label for="s-hitVol">Hit sound volume <output data-out="hitVol"></output></label><input id="s-hitVol" data-key="hitVol" type="range" min="0" max="100" step="5"></div>
+    <h3>Play</h3>
+    <div class="set check"><label for="s-bigHitbox">Larger touch areas</label><input id="s-bigHitbox" data-key="bigHitbox" type="checkbox"></div>
+    <div class="set check"><label for="s-haptics">Vibrate on hits</label><input id="s-haptics" data-key="haptics" type="checkbox"></div>
+    <h3>Data</h3>
+    <button id="s-reset" class="danger">Reset scores</button>
+    <p id="s-storage" class="small"></p>
+  </div>
+</section>
+
+<section id="calibrate" class="screen">
+  <header class="bar">
+    <button class="back" data-go="back" aria-label="Back">‹</button>
+    <h2>Calibrate</h2>
+  </header>
+  <div class="cal">
+    <p id="cal-step" class="kicker"></p>
+    <p id="cal-text"></p>
+    <button id="cal-pad" class="pad" aria-label="Tap here"></button>
+    <div id="cal-dots" class="dots"></div>
+    <div class="row"><button id="cal-go" class="primary big">Start</button><button id="cal-skip" class="ghost" hidden>Skip this step</button><button id="cal-later" class="ghost">Skip for now</button></div>
+    <div id="cal-result" hidden>
+      <p>Sound delay <strong id="cal-audio"></strong> · Touch delay <strong id="cal-input"></strong></p>
+      <div class="row"><button id="cal-save" class="primary big">Save</button><button id="cal-redo">Redo</button></div>
+    </div>
+  </div>
+</section>
+
+<div id="busy" class="overlay" hidden><div class="card"><p id="busy-text"></p><div class="progress"><i id="busy-bar"></i></div></div></div>
+<div id="copybox" class="overlay" hidden><div class="card"><p>Copy this chart text:</p><textarea id="copy-text" rows="8" readonly></textarea><button id="copy-close">Close</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
