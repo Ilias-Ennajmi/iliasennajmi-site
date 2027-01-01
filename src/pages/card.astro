@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+---
+<BaseLayout
+  title="Ilias Ennajmi · Card"
+  description="Ilias Ennajmi's contact card: save the contact, or pick a channel."
+  active="about"
+  siteFx
+  noindex
+>
+<main id="main-content">
+  <section style="min-height:78svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(1.6rem,4vh,2.4rem);padding:clamp(7rem,14vh,10rem) clamp(22px,6vw,64px) clamp(4rem,8vw,6rem);">
+    <p style="margin:0;font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.24em;text-transform:uppercase;color:var(--ash);">Contact card</p>
+    <h1 style="margin:0;font-family:var(--display);font-weight:500;font-size:clamp(2.2rem,5.5vw,3.8rem);line-height:1.04;letter-spacing:-0.015em;">Ilias Ennajmi</h1>
+
+    <a href="/card.vcf" class="charge pill-cta" style="color:var(--ember);">Save contact</a>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.4vh,22px);">
+      <ContactLinks />
+    </div>
+
+    <a href="/" style="font-family:var(--mono);font-size:var(--fs-xs);letter-spacing:0.16em;text-transform:uppercase;color:var(--ash);border-bottom:1px solid var(--coal-line);padding-bottom:4px;">The site</a>
+  </section>
+</main>
+</BaseLayout>
