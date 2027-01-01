@@ -21,8 +21,8 @@ for (const f of fs.readdirSync('src/assets/illus').filter((f) => f.endsWith('.sv
   const widths = id.startsWith('lab-') ? [144, 280] : id.startsWith('sp-') ? [92, 360] : ['manicule', 'envelope', 'register'].includes(id) ? [120, 240] : [92, 220, 340, 500];
   for (const w of widths) jobs.push({ src: path.join('src/assets/illus', f), dest: out(`illus/${id}-${w}.png`), width: w });
 }
-// the portrait: nav stamp (26px), byline (34px), lab observer (96px), hero (168px)
-for (const w of [52, 68, 192, 336]) jobs.push({ src: 'public/logo-mark.svg', dest: out(`face/${w}.png`), width: w });
+// the portrait: nav stamp (26px), byline (34px), lab observer (96px), hero (168px), /card/ app icon (512)
+for (const w of [52, 68, 192, 336, 512]) jobs.push({ src: 'public/logo-mark.svg', dest: out(`face/${w}.png`), width: w });
 
 fs.mkdirSync(out('illus'), { recursive: true });
 fs.mkdirSync(out('face'), { recursive: true });

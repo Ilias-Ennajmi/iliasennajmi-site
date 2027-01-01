@@ -41,6 +41,8 @@ interface Props {
   ogImage?: string;
   jsonLd?: Record<string, unknown>;
   noindex?: boolean;
+  /** Web app manifest; /card/ swaps in its own so it installs as a standalone app. */
+  manifest?: string;
 }
 
 const {
@@ -56,6 +58,7 @@ const {
   ogImage,
   jsonLd,
   noindex = false,
+  manifest = '/manifest.webmanifest',
 } = Astro.props;
 
 const favicon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ebe5db'/%3E%3Cpath d='M16 6l10 10-10 10L6 16z' fill='%23a52716'/%3E%3C/svg%3E";
@@ -102,7 +105,7 @@ const proseFirst = active === 'essay' || active === 'about' || active === 'colop
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content={resolvedOgImage} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="manifest" href={manifest} />
   <meta name="theme-color" content="#ebe5db" />
   <script is:inline>
     // Paper (day mode) is the default for everyone. Ink only if the reader
