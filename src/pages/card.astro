@@ -20,7 +20,31 @@ import ContactLinks from '../components/ContactLinks.astro';
       <ContactLinks />
     </div>
 
+    <!-- Web NFC is Chrome-on-Android only, so this stays hidden until the script finds it. -->
+    <button id="nfc-write" type="button" data-url={new URL('/card/', Astro.site).href} class="charge pill-cta" style="display:none;background:none;cursor:pointer;color:var(--ash);">Write to NFC tag</button>
+    <p id="nfc-status" role="status" style="margin:0;min-height:1.5em;font-family:var(--body);font-style:italic;color:var(--ash);"></p>
+
     <a href="/" style="font-family:var(--mono);font-size:var(--fs-xs);letter-spacing:0.16em;text-transform:uppercase;color:var(--ash);border-bottom:1px solid var(--coal-line);padding-bottom:4px;">The site</a>
   </section>
 </main>
 </BaseLayout>
+
+<script>
+  // astro:page-load rather than top-level: the ClientRouter swaps pages without re-running modules.
+  document.addEventListener('astro:page-load', () => {
+    const btn = document.getElementById('nfc-write');
+    const status = document.getElementById('nfc-status');
+    const NDEFReader = (window as any).NDEFReader;
+    if (!btn || !status || !NDEFReader) return;
+    btn.style.display = ''; // inline display:none, since .pill-cta's display beats [hidden]
+    btn.onclick = async () => {
+      status.textContent = 'Hold a tag to the back of your phone…';
+      try {
+        await new NDEFReader().write({ records: [{ recordType: 'url', data: btn.dataset.url }] });
+        status.textContent = 'Written. Tap the tag to test it.';
+      } catch (e) {
+        status.textContent = `Couldn't write the tag: ${(e as Error).message}`;
+      }
+    };
+  });
+</script>
