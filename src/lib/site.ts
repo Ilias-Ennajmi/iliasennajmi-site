@@ -14,6 +14,13 @@ export const SITE = {
     substack: 'https://substack.com/@iliasennajmi' as string | null,
     x: null as string | null,
   },
+  // Shown on /card/ and written into the saved contact only when set.
+  /** Job title, e.g. 'Brand strategist, Acme'. */
+  role: null as string | null,
+  /** International format, e.g. '+33612345678'. Public once set: it is on /card/ and in /card.vcf. */
+  phone: null as string | null,
+  /** Booking page URL (Calendly, Cal.com…). */
+  booking: null as string | null,
   /** Last hand-review of the /about "Now" block and the Shelf. Bump when you actually update them. */
   nowUpdated: 'July 2026',
 } as const;
