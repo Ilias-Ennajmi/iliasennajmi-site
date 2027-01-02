@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { uid } from './plan.ts'
 import { propose } from './Plan.tsx'
 import { money, today, update, useStore, type Wish } from './store.ts'
-import { Mic, Num, Seg } from './ui.tsx'
+import { Ico, Mic, Num, Seg } from './ui.tsx'
 
 const LISTS: [Wish['list'], string, string][] = [['buy', 'To buy', 'Standing desk'], ['do', 'To do', 'Run a half marathon'], ['meet', 'To meet', 'An old friend, a mentor'], ['go', 'To visit', 'Lisbon']]
 
@@ -22,7 +22,7 @@ export default function Bucket({ back }: { back: () => void }) {
   return (
     <main>
       <header className="top"><button className="ghost" onClick={back} aria-label="Back">‹ Back</button></header>
-      <h1>Bucket list</h1>
+      <h1 className="with-ico"><Ico name="bucket" size={36} />Bucket list</h1>
       <Seg label="List" value={list} options={LISTS.map(([id, name]) => [id, name] as [Wish['list'], string])} onChange={v => { setList(v); setMsg('') }} />
       <ul className="blocks">
         {items.map(w => (

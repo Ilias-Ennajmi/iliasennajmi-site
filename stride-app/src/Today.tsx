@@ -6,7 +6,7 @@ import { propose } from './Plan.tsx'
 import { currentStreak, dayFood, money, monthMoney, mood, recap, today, update, useStore } from './store.ts'
 import { shareWeek } from './share.ts'
 import { BlockRow, BlockSheet } from './Plan.tsx'
-import { Bar, Field, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
+import { Bar, Field, Ico, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
 
 export default function Today({ go, onFocus }: { go: (tab: string) => void; onFocus: (b?: Block) => void }) {
   const s = useStore()
@@ -48,12 +48,12 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
 
       <section className="stats">
         <div className="card stat"><Ring value={dayScore(s.blocks, day)} max={100}><b>{dayScore(s.blocks, day)}</b></Ring><span>Day score</span></div>
-        <div className="card stat"><b className="big">{currentStreak(s)}</b><span>Day streak</span></div>
-        <div className="card stat"><b className="big">{s.points}</b><span>Points</span></div>
+        <div className="card stat"><b className="big"><Ico name="streak" />{currentStreak(s)}</b><span>Day streak</span></div>
+        <div className="card stat"><b className="big"><Ico name="points" />{s.points}</b><span>Points</span></div>
       </section>
 
       <section className="card">
-        <div className="row between"><b>How is your energy?</b>{energy && <span className="muted">Plan adjusted</span>}</div>
+        <div className="row between"><b className="with-ico"><Ico name="energy" size={22} />How is your energy?</b>{energy && <span className="muted">Plan adjusted</span>}</div>
         <Seg label="Energy" value={energy ?? ('' as Energy)} options={[['low', 'Low'], ['ok', 'OK'], ['great', 'Great']]} onChange={pick} />
       </section>
 
@@ -81,7 +81,7 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
       </ul>
       <div className="row">
         <button onClick={() => setOpen('new')}>+ Task</button>
-        <button onClick={() => setSheet('close')}>{s.shutdown[day] !== undefined ? 'Day closed · reopen' : 'Close the day'}</button>
+        <button onClick={() => setSheet('close')}>{s.shutdown[day] !== undefined ? 'Reopen the day' : 'Close the day'}</button>
       </div>
 
       {reviewDay && <button className="card notice" onClick={() => setSheet('review')}>Weekly review: look back, then plan {weekday(day) === 6 ? 'next' : 'this'} week.</button>}
@@ -94,7 +94,7 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
 
       <section className="two">
         <button className="card" onClick={() => go('money')}>
-          <span className="muted">Left to spend today</span>
+          <span className="muted with-ico"><Ico name="money" size={22} />Left to spend today</span>
           <b className={`big${m.perDay < 0 ? ' warn' : ''}`}>{money(Math.round(m.perDay), s.currency)}</b>
           <span className="muted">{m.save ? `${money(m.save, s.currency)} put aside this month` : 'Nothing put aside yet this month'}</span>
         </button>

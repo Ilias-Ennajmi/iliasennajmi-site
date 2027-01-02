@@ -4,7 +4,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { uid, type Block } from './plan.ts'
 import { dnd } from './native.ts'
 import { EARN, ITEMS, POINTS_PER_MIN, ROOMS, getState, level, mood, nowMin, today, update, useStore, type Outfit, type Timer } from './store.ts'
-import { Bar, Field, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
+import { Bar, Field, Ico, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
 
 const PRESETS = [25, 30, 50, 90]
 const NOTE_ID = 1, LIVE_ID = 2
@@ -112,10 +112,10 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
 
       {t ? (
         <>
-          <p className="muted">{s.goals.find(g => g.id === t.goalId)?.name ?? 'Free focus'} · +{t.minutes * POINTS_PER_MIN} points at the end</p>
+          <p className="muted">{s.goals.find(g => g.id === t.goalId)?.name ?? 'Free focus'} · +{t.minutes * POINTS_PER_MIN} points at the end. Stopping early keeps the minutes done.</p>
           <div className="row">
             <button onClick={t.paused === undefined ? pauseTimer : resumeTimer}>{t.paused === undefined ? 'Pause' : 'Resume'}</button>
-            <button onClick={stopEarly}>Stop and keep the minutes done</button>
+            <button onClick={stopEarly}>Stop early</button>
           </div>
         </>
       ) : (
@@ -134,7 +134,7 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
         </>
       )}
 
-      <h2>Level {level(s)}</h2>
+      <h2 className="with-ico"><Ico name="trophy" />Level {level(s)}</h2>
       <Bar value={total % 120} max={120} />
       <p className="muted">{120 - (total % 120)} focus minutes to level {level(s) + 1}</p>
 

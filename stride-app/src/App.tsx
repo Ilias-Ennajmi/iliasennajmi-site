@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { buildWeek, defaultStages, fmtTime, toDate, uid, type Block, type Profile } from './plan.ts'
+import { buildWeek, defaultStages, fmtTime, matchWorkout, toDate, uid, type Block, type Profile } from './plan.ts'
 import Bucket from './Bucket.tsx'
-import { EARN, getState, nowMin, postBills, today, update, useStore } from './store.ts'
+import { EARN, POINTS_PER_MIN, getState, nowMin, postBills, today, update, useStore } from './store.ts'
 import Today from './Today.tsx'
 import Plan, { propose } from './Plan.tsx'
 import Focus, { finish, pauseTimer, stopTimer } from './Focus.tsx'
 import { cloudReady, join, latest, sync } from './cloud.ts'
-import { calendarBlocks, native, unlock, widget } from './native.ts'
+import { calendarBlocks, healthData, native, unlock, widget } from './native.ts'
 import Money from './Money.tsx'
 import Food from './Food.tsx'
 import Me, { ProfileForm } from './Me.tsx'
-import { Field, Num, lookSrc } from './ui.tsx'
+import { Field, Ico, Num, lookSrc } from './ui.tsx'
 
 function Welcome() {
   const s = useStore()
@@ -108,6 +108,28 @@ export default function App() {
     })
   }, [s.calendar])
 
+  // Workouts and weigh-ins recorded by other apps count here once each.
+  useEffect(() => {
+    if (!s.health) return
+    healthData().then(h => {
+      if (!h) return
+      const st0 = getState()
+      const fresh = h.workouts.filter(w => w.minutes >= 5 && !st0.hcSeen.includes(w.id))
+      const weights = h.weights.filter(w => !st0.weight.some(x => x.day === w.day))
+      if (!fresh.length && !weights.length) return
+      update(st => {
+        for (const w of fresh) {
+          const b = matchWorkout(st.blocks, st.goals, w.day)
+          if (b) Object.assign(b, { day: w.day, done: true })
+          st.sessions.push({ id: uid(), day: w.day, minutes: w.minutes, goalId: b?.goalId, note: w.what })
+          st.points += w.minutes * POINTS_PER_MIN
+          st.hcSeen = [...st.hcSeen, w.id].slice(-200)
+        }
+        for (const w of weights) if (!st.weight.some(x => x.day === w.day)) st.weight.push(w)
+      })
+    })
+  }, [s.health])
+
   // Home-screen widget text, and wardrobe items that are earned rather than bought.
   useEffect(() => {
     const mine = s.blocks.filter(b => b.day === today() && b.kind !== 'busy').sort((a, b) => a.start - b.start)
@@ -189,7 +211,8 @@ export default function App() {
       <nav className="tabs" aria-label="Sections">
         {TABS.map(([id, label]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
-            {id === 'focus' && s.timer ? '● ' : ''}{label}
+            <Ico name={id} size={26} />
+            <span>{id === 'focus' && s.timer ? '● ' : ''}{label}</span>
           </button>
         ))}
       </nav>

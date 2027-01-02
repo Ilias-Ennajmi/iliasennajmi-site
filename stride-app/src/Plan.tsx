@@ -127,6 +127,7 @@ export function GoalSheet({ id, onClose }: { id: string | 'new'; onClose: () => 
     <Sheet title={existing ? 'Goal' : 'New goal'} onClose={onClose}>
       <Field label="Goal"><input autoFocus value={g.name} onChange={e => set({ name: e.target.value })} placeholder="Conversational Spanish" /></Field>
       <Field label="Category"><select value={g.category} onChange={e => set({ category: e.target.value })}>{GOAL_CATS.map(c => <option key={c}>{c}</option>)}</select></Field>
+      <label className="check"><input type="checkbox" checked={!!g.workouts} onChange={e => set({ workouts: e.target.checked })} /> Ticked by workouts from other apps (Health Connect)</label>
       <Field label="Why it matters"><textarea rows={2} value={g.why} onChange={e => set({ why: e.target.value })} placeholder="Shown back to you on hard days" /></Field>
       <div className="row">
         <Num label="Sessions a week" value={g.perWeek} min={1} onChange={perWeek => set({ perWeek: Math.min(14, perWeek) })} />

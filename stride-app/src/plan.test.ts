@@ -113,3 +113,17 @@ test('insights need enough data and then report the gap', () => {
   assert.equal(found.length, 1)
   assert.match(found[0], /100% of sessions planned before noon and 17% of those in the evening/)
 })
+
+import { matchWorkout } from './plan.ts'
+
+test('a workout from another app ticks the linked goal, same day first', () => {
+  const gym = { ...goal('Gym', 3, 60), workouts: true }
+  const blocks: Block[] = [
+    { id: 'a', day: '2027-01-05', start: 1080, len: 60, title: 'Gym', kind: 'goal', goalId: 'Gym' },
+    { id: 'b', day: '2027-01-07', start: 1080, len: 60, title: 'Gym', kind: 'goal', goalId: 'Gym' },
+    { id: 'c', day: '2027-01-07', start: 600, len: 30, title: 'Spanish', kind: 'goal', goalId: 'Spanish' },
+  ]
+  assert.equal(matchWorkout(blocks, [gym, goal('Spanish', 3, 30)], '2027-01-07')?.id, 'b')
+  assert.equal(matchWorkout(blocks, [gym], '2027-01-06')?.id, 'b')
+  assert.equal(matchWorkout(blocks, [goal('Gym', 3, 60)], '2027-01-07'), undefined)
+})

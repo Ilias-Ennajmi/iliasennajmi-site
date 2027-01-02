@@ -9,7 +9,7 @@ import {
   ACCENTS, REPAIR_COST, activeDays, backupJson, currentStreak, exportFile, level, money, recap, resetAll, restore, today, update, useStore,
 } from './store.ts'
 import { useEffect } from 'react'
-import { Field, Num, Seg, Sheet, Time, lookSrc } from './ui.tsx'
+import { Field, Ico, Num, Seg, Sheet, Time, lookSrc } from './ui.tsx'
 
 export function ProfileForm({ p, set }: { p: Profile; set: (patch: Partial<Profile>) => void }) {
   return (
@@ -98,7 +98,7 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
       <h2>Bucket list</h2>
       <button onClick={() => go('bucket')}>{s.bucket.filter(w => !w.done).length} open · to buy, do, meet and visit</button>
 
-      <h2>Letters to your future self</h2>
+      <h2 className="with-ico"><Ico name="letter" />Letters to your future self</h2>
       <ul className="plain">
         {s.letters.map(l => (
           <li key={l.id} className="row between">
@@ -130,6 +130,7 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
             if (on && !(await dnd(false, true)).granted) { setMsg('Allow Stride in the screen that opened, then tick this again.'); return }
             update(st => { st.dnd = on })
           }} /> Do Not Disturb during focus</label>
+          <label className="check"><input type="checkbox" checked={!!s.health} onChange={e => update(st => { st.health = e.target.checked })} /> Read workouts and weight from Health Connect (JEFIT, Strava, a watch)</label>
         </>
       )}
 

@@ -49,6 +49,8 @@ export type State = {
   lock?: boolean
   calendar?: boolean
   dnd?: boolean
+  health?: boolean
+  hcSeen: string[] // workouts from Health Connect already counted
 }
 
 export const CATS = ['Food', 'Transport', 'Shopping', 'Bills', 'Fun', 'Other']
@@ -87,7 +89,7 @@ const blank = (): State => ({
   goals: [], blocks: [], energy: {}, sessions: [], points: 0, outfit: { top: 'base', head: '', eyes: '' }, looks: ['base'], room: 'studio', repaired: [],
   tx: [], pots: [], bills: [], budgets: {}, currency: '€',
   food: [], kcalTarget: 2200, water: {}, weight: [], meals: {}, shopping: [], letters: [],
-  theme: 'dark', accent: ACCENTS[0], bucket: [], shutdown: {}, rev: 0,
+  theme: 'dark', accent: ACCENTS[0], bucket: [], shutdown: {}, rev: 0, hcSeen: [],
 })
 
 /** Fills a saved state up to the current shape; version 1 saves had one whole-picture `look`. */

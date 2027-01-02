@@ -59,9 +59,9 @@ Data
 Android only (built, not yet run on a phone)
 - Fingerprint lock, reminders before sessions, timer notification with Pause and Stop
 - Phone calendar read as busy time, Do Not Disturb during focus, dictation, home-screen widget
+- Health Connect: workouts logged in JEFIT, Strava or a watch tick the goal marked "Ticked by workouts from other apps", and weigh-ins fill the weight log
 
 Not built
-- Health Connect
 - Goals broken into stages by AI, calories from a meal photo (both need a paid API key)
 
 ## Releasing a new version

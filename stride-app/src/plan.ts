@@ -27,6 +27,7 @@ export type Goal = {
   minutes: number
   weeks: number
   priority: number // 1 = first to be scheduled
+  workouts?: boolean // sessions are ticked by workouts recorded in other apps
   created: string
   stages: Stage[]
   archived?: boolean
@@ -269,4 +270,11 @@ export function capacity(p: Profile, goals: Goal[], all: Block[], day: string, t
 export function calorieTarget(sex: 'm' | 'f', age: number, cm: number, kg: number, activity: number, aim: -1 | 0 | 1): number {
   const bmr = 10 * kg + 6.25 * cm - 5 * age + (sex === 'm' ? 5 : -161)
   return Math.round((bmr * activity + aim * 400) / 10) * 10
+}
+
+/** The planned session a workout recorded in another app counts for: the same day first, else the next open one. */
+export function matchWorkout(blocks: Block[], goals: Goal[], day: string): Block | undefined {
+  const ids = new Set(goals.filter(g => g.workouts && !g.archived).map(g => g.id))
+  const open = blocks.filter(b => !b.done && b.goalId && ids.has(b.goalId)).sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start)
+  return open.find(b => b.day === day) ?? open.find(b => b.day > day) ?? open[open.length - 1]
 }

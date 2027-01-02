@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core'
 import { NativeBiometric } from '@capgo/capacitor-native-biometric'
 import { CapacitorCalendar } from '@ebarooni/capacitor-calendar'
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
+import { Health } from '@capgo/capacitor-health'
 import { ymd, type Block } from './plan.ts'
 
 export const native = Capacitor.isNativePlatform()
@@ -44,4 +45,20 @@ export async function listen(): Promise<string> {
     if ((await SpeechRecognition.requestPermissions()).speechRecognition !== 'granted') return ''
     return (await SpeechRecognition.start({ maxResults: 1, popup: true, partialResults: false, prompt: 'Say it' })).matches?.[0] ?? ''
   } catch { return '' }
+}
+
+/** The last week's workouts and weigh-ins that other apps (JEFIT, Strava, a watch) wrote to Health Connect. Null when unavailable or refused. */
+export async function healthData() {
+  if (!native) return null
+  try {
+    if (!(await Health.isAvailable()).available) return null
+    const ok = (await Health.requestAuthorization({ read: ['workouts', 'weight'] })).readAuthorized
+    const startDate = new Date(Date.now() - 7 * 86_400_000).toISOString()
+    const workouts = ok.includes('workouts') ? (await Health.queryWorkouts({ startDate, limit: 50 })).workouts : []
+    const weights = ok.includes('weight') ? (await Health.readSamples({ dataType: 'weight', startDate, limit: 20 })).samples : []
+    return {
+      workouts: workouts.map(w => ({ id: w.platformId ?? w.startDate, day: ymd(new Date(w.startDate)), minutes: Math.round(w.duration / 60), what: `${w.workoutType}${w.sourceName ? ` · ${w.sourceName}` : ''}` })),
+      weights: weights.filter(x => x.unit === 'kilogram').map(x => ({ day: ymd(new Date(x.startDate)), kg: Math.round(x.value * 10) / 10 })),
+    }
+  } catch { return null }
 }

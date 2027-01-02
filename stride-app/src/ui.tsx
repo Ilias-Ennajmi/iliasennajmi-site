@@ -70,6 +70,9 @@ export function Time({ label, value, onChange }: { label: string; value: number;
   return <Field label={label}><input type="time" value={toHM(value)} onChange={e => e.target.value && onChange(fromHM(e.target.value))} /></Field>
 }
 
+/** One of the illustrated icons in public/icons; decorative, so hidden from screen readers. */
+export const Ico = ({ name, size = 28 }: { name: string; size?: number }) => <img className="ico" src={`./icons/${name}.webp`} width={size} height={size} alt="" />
+
 export const lookSrc = (o: { top: string; head: string; eyes: string } = { top: 'base', head: '', eyes: '' }) => `./looks/${o.top}-${o.head || 'none'}-${o.eyes || 'none'}.webp`
 
 /** Dictation button, shown only inside the Android app. */
