@@ -114,27 +114,27 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
 
   /* --tx/--ty run -1..1 (pointer or phone tilt); --flip is 0 or 180deg. */
   .vc-stage { perspective: 1100px; width: min(340px, 84vw); aspect-ratio: 5 / 7; animation: vc-deal .9s cubic-bezier(.2, .8, .2, 1) both; }
-  /* The card is the inverse of the page: ink on the paper theme, paper on the ink theme, so it never reads pale. */
-  .vc { --vc-bg: #291c0f; --vc-fg: #ebe5db; --vc-acc: #f2775f; }
-  :global(:root[data-theme="ink"]) .vc { --vc-bg: #f4ede1; --vc-fg: #1e1a15; --vc-acc: #a52716; }
+  /* A bright card in both themes: near-white stock, ink type, and the vivid red doing the shouting. */
+  .vc { --vc-bg: #fbf8f2; --vc-fg: #291c0f; --vc-acc: #d92e1c; }
   .vc-face .vc-label, .vc-line { color: color-mix(in srgb, var(--vc-fg) 74%, transparent); }
   .vc { --tx: 0; --ty: 0; --flip: 0deg; position: relative; width: 100%; height: 100%; cursor: pointer; transform-style: preserve-3d; transform: rotateX(calc(var(--ty) * -9deg)) rotateY(calc(var(--tx) * 11deg + var(--flip))); transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
   .vc.is-flipped { --flip: 180deg; }
-  .vc-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(.7rem, 2vh, 1.1rem); padding: clamp(20px, 6vw, 30px); background: var(--vc-bg); color: var(--vc-fg); border-top: 5px solid var(--vc-acc); box-shadow: var(--press); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+  .vc-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(.7rem, 2vh, 1.1rem); padding: clamp(20px, 6vw, 30px); background: var(--vc-bg); color: var(--vc-fg); border-top: 7px solid var(--vc-acc); padding-bottom: 58px; box-shadow: var(--press); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
   .vc-back { transform: rotateY(180deg); }
   /* A band of light that slides across the front as the card tilts. */
-  .vc-front::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .13) 50%, transparent 58%) no-repeat; background-size: 260% 100%; background-position: calc(50% + var(--tx) * 45%) 0; transition: background-position .55s cubic-bezier(.2, .8, .2, 1); }
+  .vc-front::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .3) 50%, transparent 58%) no-repeat; background-size: 260% 100%; background-position: calc(50% + var(--tx) * 45%) 0; transition: background-position .55s cubic-bezier(.2, .8, .2, 1); }
   .vc-label { margin: 0; display: inline-flex; align-items: center; gap: .7em; font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ash); }
   .vc-diamond { width: 6px; height: 6px; background: var(--vc-acc); transform: rotate(45deg); flex: none; }
-  .vc-foot { margin-top: auto; }
-  .vc-face .vc-label:first-child { margin-bottom: auto; }
+  .vc-face > .vc-label:first-child { position: absolute; top: 24px; left: 0; right: 0; justify-content: center; }
+  /* The foot is a solid red band across the bottom edge of the card. */
+  .vc-face .vc-foot { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding: 14px 8px; background: var(--vc-acc); color: #fff; font-weight: 600; }
   .vc-name { margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 8vw, 2.5rem); line-height: 1.04; letter-spacing: -0.015em; }
   .vc-line { margin: 0; max-width: 26ch; font-family: var(--body); font-weight: 300; font-style: italic; font-size: 1.05rem; line-height: 1.45; text-wrap: pretty; }
   /* The engraving is dark ink, so it sits on a fixed paper medallion whatever the card colour. */
   .vc-face :global(.vc-portrait) { background: #ebe5db; border-radius: 50%; box-shadow: 0 0 0 3px var(--vc-bg), 0 0 0 4.5px var(--vc-acc); }
   .vc-qr { width: 78%; height: auto; background: #fff; padding: 8px; }
   /* An ink stamp over the corner of the card. pp-note-stamp (motion.css) ends at rotate(-8deg). */
-  .vc-stamp { display: none; position: absolute; top: 58px; right: 10px; max-width: 112px; margin: 0; padding: 6px 8px; border: 1.5px solid var(--vc-acc); color: var(--vc-acc); font-family: var(--mono); font-size: 0.56rem; font-weight: 600; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; transform: rotate(-8deg); }
+  .vc-stamp { display: none; position: absolute; top: 64px; right: 10px; max-width: 112px; margin: 0; padding: 6px 8px; border: 1.5px solid var(--vc-acc); color: var(--vc-acc); font-family: var(--mono); font-size: 0.56rem; font-weight: 600; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; transform: rotate(-8deg); }
   .vc-stamp.is-on { display: block; animation: pp-note-stamp .6s cubic-bezier(.2, .9, .3, 1.2) .9s both; }
   .vc-place { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 84vw); padding: 14px; border: 1px solid var(--coal-line); }
   .vc-place input { width: 100%; border: 0; background: none; text-align: center; color: var(--bone); font-family: var(--display); font-size: 1.3rem; }
