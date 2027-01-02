@@ -20,7 +20,7 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
 <main id="main-content">
   <section class="card-page">
     <!-- The card itself: a two-sided object. Tilts with the pointer or the phone, turns over to show the QR. -->
-    <div class="vc-stage">
+    <div class="vc-stage" data-xray="Endowment: you tilt it, you touch it, it feels a bit yours">
       <div class="vc" id="vc">
         <div class="vc-face vc-front">
           <p class="vc-label"><span class="vc-diamond"></span>Contact card</p>
@@ -28,12 +28,14 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
           <h1 class="vc-name">Ilias Ennajmi</h1>
           <p class="vc-line">Marketing strategy by day, writing about why people act and who profits on the side.</p>
           <p class="vc-label vc-foot">ennajmi.space</p>
+          <!-- Filled by the script when the link carries ?at=: where and when this card was handed over. -->
+          <p id="vc-stamp" class="vc-stamp" data-xray="A place and a date turn a stranger into a memory"></p>
         </div>
         <div class="vc-face vc-back">
           <p class="vc-label"><span class="vc-diamond"></span>Ilias Ennajmi</p>
           <!-- shortcut: static QR of the production URL (no build-time QR dependency); regenerate public/card-qr.svg if the domain changes.
                Fixed light tile: scanners need dark-on-light even in the site's ink mode. -->
-          <img src="/card-qr.svg" alt={`QR code that opens ${cardUrl}`} width="240" height="240" class="vc-qr" />
+          <img id="vc-qr" src="/card-qr.svg" alt={`QR code that opens ${cardUrl}`} width="240" height="240" class="vc-qr" />
           <p class="vc-label">Scan to open this card</p>
           <p class="vc-label vc-foot">ennajmi.space/card</p>
         </div>
@@ -41,14 +43,14 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
     </div>
     <button id="vc-flip" type="button" class="card-small" aria-pressed="false" style="background:none;cursor:pointer;">Turn over for the QR code</button>
 
-    <a href="/card.vcf" class="charge pill-cta" style="color:var(--ember);">Save contact</a>
+    <a href="/card.vcf" class="charge pill-cta" style="color:var(--ember);" data-xray="Isolation effect: the only red thing here">Save contact</a>
 
     <div class="vc-links">
       <ContactLinks />
     </div>
 
     <!-- What the paid card services call "exchange contact", done with the visitor's own mail app. -->
-    <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Nice to meet you')}&body=${encodeURIComponent('Name:\nPhone:\nWhere we met:\n')}`} class="charge pill-cta" style="color:var(--ash);">Send me your details</a>
+    <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Nice to meet you')}&body=${encodeURIComponent('Name:\nPhone:\nWhere we met:\n')}`} id="card-exchange" data-xray="Reciprocity: I gave you mine first" class="charge pill-cta" style="color:var(--ash);">Send me your details</a>
 
     {first && (
       <a href={`/essays/${first.entry.data.id}/`} class="card-small">Start reading: {first.entry.data.title} →</a>
@@ -58,13 +60,21 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
     <details id="card-share">
       <summary class="card-small">Share this card</summary>
       <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(1rem,2.5vh,1.4rem);margin-top:clamp(1.2rem,3vh,1.8rem);">
+        <!-- Names the event you're at. The QR, the link and the NFC tag then carry it, and the other person's card gets stamped with it. -->
+        <label class="vc-place">
+          <span class="vc-label">Where are you handing it out?</span>
+          <input id="card-place" type="text" maxlength="40" autocomplete="off" placeholder="Web Summit, a dinner…" />
+        </label>
         <button id="card-send" type="button" data-url={cardUrl} class="charge pill-cta" style={`display:none;${tool}`}>Send the link</button>
+        <button id="card-file" type="button" class="charge pill-cta" style={`display:none;${tool}`}>Send as a contact file</button>
         <button id="card-install" type="button" class="charge pill-cta" style={`display:none;${tool}`}>Add to home screen</button>
         <!-- Web NFC is Chrome-on-Android only. -->
         <button id="nfc-write" type="button" data-url={cardUrl} class="charge pill-cta" style={`display:none;${tool}`}>Write to NFC tag</button>
         <p id="nfc-status" role="status" style="margin:0;min-height:1.5em;font-family:var(--body);font-style:italic;color:var(--ash);"></p>
       </div>
     </details>
+
+    <button type="button" class="xr-toggle card-small" style="background:none;cursor:pointer;">See what this card is doing to you</button>
 
     <a href="/" class="card-small">The site</a>
   </section>
@@ -92,6 +102,12 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
   .vc-name { margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 8vw, 2.5rem); line-height: 1.04; letter-spacing: -0.015em; }
   .vc-line { margin: 0; max-width: 26ch; font-family: var(--body); font-weight: 300; font-style: italic; font-size: 1.05rem; line-height: 1.45; color: var(--ash); text-wrap: pretty; }
   .vc-qr { width: 78%; height: auto; background: #fff; padding: 8px; }
+  /* An ink stamp over the corner of the card. pp-note-stamp (motion.css) ends at rotate(-8deg). */
+  .vc-stamp { display: none; position: absolute; top: 58px; right: 10px; max-width: 112px; margin: 0; padding: 6px 8px; border: 1.5px solid var(--ember); color: var(--ember); font-family: var(--mono); font-size: 0.56rem; font-weight: 600; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; transform: rotate(-8deg); }
+  .vc-stamp.is-on { display: block; animation: pp-note-stamp .6s cubic-bezier(.2, .9, .3, 1.2) .9s both; }
+  .vc-place { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 84vw); padding: 14px; border: 1px solid var(--coal-line); }
+  .vc-place input { width: 100%; border: 0; background: none; text-align: center; color: var(--bone); font-family: var(--display); font-size: 1.3rem; }
+  .vc-place input::placeholder { color: var(--ash); opacity: .6; }
   @keyframes vc-deal { from { opacity: 0; transform: translateY(36px) rotate(-5deg); } }
 
   /* The shared contact links, set as a grid of tiles instead of a tall list. */
@@ -104,6 +120,8 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
 
 
 <script>
+  import QRCode from 'qrcode';
+
   // The buttons use inline display:none because .pill-cta's display beats [hidden].
   const show = (el: HTMLElement) => { el.style.display = ''; };
 
@@ -140,8 +158,12 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
 
     const vc = document.getElementById('vc')!;
     const flip = document.getElementById('vc-flip')!;
+    // Keep the screen on while someone is scanning the QR side.
+    let awake: any = null;
     const turn = () => {
       const back = vc.classList.toggle('is-flipped');
+      if (back) (navigator as any).wakeLock?.request('screen').then((l: any) => { awake = l; }).catch(() => {});
+      else { awake?.release(); awake = null; }
       flip.setAttribute('aria-pressed', String(back));
       flip.textContent = back ? 'Turn back' : 'Turn over for the QR code';
       navigator.vibrate?.(10);
@@ -160,6 +182,35 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
       vc.onpointerleave = () => tilt(0, 0);
     }
 
+    // --- Where we met -------------------------------------------------------
+    // Receiving side: ?at=Web%20Summit stamps the card. textContent only: the value comes from the URL.
+    const at = new URLSearchParams(location.search).get('at')?.trim().slice(0, 40);
+    if (at) {
+      // Remember the first opening, so the date is when you met, not when you looked again.
+      const key = `card-met:${at}`;
+      let day = localStorage.getItem(key);
+      if (!day) { day = new Date().toISOString(); localStorage.setItem(key, day); }
+      const when = new Date(day).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+      const stamp = document.getElementById('vc-stamp')!;
+      stamp.textContent = `Met at ${at} · ${when}`;
+      stamp.classList.add('is-on');
+      const exchange = document.getElementById('card-exchange') as HTMLAnchorElement;
+      exchange.href = exchange.href.replace(encodeURIComponent('Where we met:'), encodeURIComponent(`Where we met: ${at}`));
+    }
+    // Handing-out side: the place you type travels in the QR, the link and the NFC tag.
+    const place = document.getElementById('card-place') as HTMLInputElement;
+    const qr = document.getElementById('vc-qr') as HTMLImageElement;
+    const cardUrl = document.getElementById('card-send')!.dataset.url!;
+    const shareUrl = () => (place.value.trim() ? `${cardUrl}?at=${encodeURIComponent(place.value.trim())}` : cardUrl);
+    const redraw = async () => {
+      localStorage.setItem('card-place', place.value.trim());
+      // No place: the static file already encodes the plain address.
+      qr.src = place.value.trim() ? await QRCode.toDataURL(shareUrl(), { errorCorrectionLevel: 'M', margin: 2, width: 480 }) : '/card-qr.svg';
+    };
+    place.value = localStorage.getItem('card-place') ?? '';
+    place.oninput = redraw;
+    if (place.value) redraw();
+
     const install = document.getElementById('card-install')!;
     if (installPrompt) show(install);
     install.onclick = async () => {
@@ -171,7 +222,17 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
     const send = document.getElementById('card-send')!;
     if (navigator.share) show(send);
     // Rejects when the share sheet is dismissed; nothing to report.
-    send.onclick = () => navigator.share({ title: 'Ilias Ennajmi', url: send.dataset.url }).catch(() => {});
+    send.onclick = () => navigator.share({ title: 'Ilias Ennajmi', url: shareUrl() }).catch(() => {});
+
+    // The contact itself through the share sheet (Quick Share, WhatsApp…), where the browser allows .vcf files.
+    const file = document.getElementById('card-file')!;
+    const vcf = (body: BlobPart) => new File([body], 'ilias-ennajmi.vcf', { type: 'text/vcard' });
+    if (navigator.canShare?.({ files: [vcf('')] })) show(file);
+    file.onclick = async () => {
+      // sw.js only answers navigations for .vcf, so read the cached copy directly when offline.
+      const res = (await caches.match('/card.vcf')) ?? (await fetch('/card.vcf'));
+      navigator.share({ files: [vcf(await res.blob())] }).catch(() => {});
+    };
 
     const nfc = document.getElementById('nfc-write')!;
     const status = document.getElementById('nfc-status')!;
@@ -181,7 +242,7 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
       nfc.onclick = async () => {
         status.textContent = 'Hold a tag to the back of your phone…';
         try {
-          await new NDEFReader().write({ records: [{ recordType: 'url', data: nfc.dataset.url }] });
+          await new NDEFReader().write({ records: [{ recordType: 'url', data: shareUrl() }] });
           status.textContent = 'Written. Tap the tag to test it.';
         } catch (e) {
           status.textContent = `Couldn't write the tag: ${(e as Error).message}`;
