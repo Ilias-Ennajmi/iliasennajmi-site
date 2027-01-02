@@ -52,7 +52,8 @@ Money and food
 - Food log with Open Food Facts search and barcode, water, weight
 
 Data
-- Online backup, encrypted on the phone, restored on another phone with the sync code
+- Account: sign in with an email and password on a phone, tablet or the web version. The copy online is encrypted on the device; there is no password reset
+- Web version: the Vercel project `stride-planner`, deployed from this folder
 - Backup file export and restore
 - Update notice inside the app
 - Share-my-week picture
