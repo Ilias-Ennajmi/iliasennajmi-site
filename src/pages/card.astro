@@ -1,0 +1,122 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import { getStartHerePath } from '../lib/essays';
+
+const cardUrl = new URL('/card/', Astro.site).href;
+const first = (await getStartHerePath())[0];
+const tool = 'background:none;cursor:pointer;color:var(--ash);';
+---
+<BaseLayout
+  title="Ilias Ennajmi · Card"
+  description="Ilias Ennajmi's contact card: save the contact, or pick a channel."
+  active="about"
+  siteFx
+  noindex
+  manifest="/card.webmanifest"
+>
+<main id="main-content">
+  <section class="card" style="min-height:78svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(1.6rem,4vh,2.4rem);padding:clamp(7rem,14vh,10rem) clamp(22px,6vw,64px) clamp(4rem,8vw,6rem);">
+    <p style="margin:0;font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.24em;text-transform:uppercase;color:var(--ash);">Contact card</p>
+    <h1 style="margin:0;font-family:var(--display);font-weight:500;font-size:clamp(2.2rem,5.5vw,3.8rem);line-height:1.04;letter-spacing:-0.015em;">Ilias Ennajmi</h1>
+    <p style="margin:0;max-width:34ch;font-family:var(--body);font-weight:300;font-style:italic;font-size:clamp(1.08rem,2vw,1.3rem);line-height:1.55;color:var(--ash);text-wrap:pretty;">Marketing strategy by day, writing about why people act and who profits on the side.</p>
+
+    <a href="/card.vcf" class="charge pill-cta" style="color:var(--ember);">Save contact</a>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.4vh,22px);">
+      <ContactLinks />
+    </div>
+
+    {first && (
+      <a href={`/essays/${first.entry.data.id}/`} class="card-small">Start reading: {first.entry.data.title} →</a>
+    )}
+
+    <!-- Tools for handing the card on. Closed for visitors; the script opens it
+         when the page runs as the installed app, where showing the QR is the point. -->
+    <details id="card-share" class="card-share">
+      <summary class="card-small">Share this card</summary>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(1rem,2.5vh,1.4rem);margin-top:clamp(1.2rem,3vh,1.8rem);">
+        <!-- shortcut: static QR of the production URL (no build-time QR dependency); regenerate public/card-qr.svg if the domain changes.
+             Fixed light tile: scanners need dark-on-light even in the site's ink mode. -->
+        <img src="/card-qr.svg" alt={`QR code that opens ${cardUrl}`} width="240" height="240" style="background:#fff;border-radius:12px;padding:6px;" />
+        <button id="card-send" type="button" data-url={cardUrl} class="charge pill-cta" style={`display:none;${tool}`}>Send the link</button>
+        <button id="card-install" type="button" class="charge pill-cta" style={`display:none;${tool}`}>Add to home screen</button>
+        <!-- Web NFC is Chrome-on-Android only. -->
+        <button id="nfc-write" type="button" data-url={cardUrl} class="charge pill-cta" style={`display:none;${tool}`}>Write to NFC tag</button>
+        <p id="nfc-status" role="status" style="margin:0;min-height:1.5em;font-family:var(--body);font-style:italic;color:var(--ash);"></p>
+      </div>
+    </details>
+
+    <a href="/" class="card-small">The site</a>
+  </section>
+</main>
+</BaseLayout>
+
+<style>
+  .card-small { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ash); border-bottom: 1px solid var(--coal-line); padding-bottom: 4px; }
+  summary.card-small { display: inline-block; cursor: pointer; list-style: none; }
+  summary.card-small::-webkit-details-marker { display: none; }
+  /* Installed app: the QR is what you opened it for, so it leads. */
+  @media (display-mode: standalone) { .card-share { order: -1; } }
+</style>
+
+<script>
+  // The buttons use inline display:none because .pill-cta's display beats [hidden].
+  const show = (el: HTMLElement) => { el.style.display = ''; };
+
+  // Chrome fires this once, possibly before the page-load handler below runs, so keep it.
+  let installPrompt: any = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    const btn = document.getElementById('card-install');
+    if (btn) show(btn);
+  });
+
+  // astro:page-load rather than top-level: the ClientRouter swaps pages without re-running modules.
+  document.addEventListener('astro:page-load', () => {
+    const share = document.getElementById('card-share') as HTMLDetailsElement | null;
+    if (!share) return; // not the card page
+    if (matchMedia('(display-mode: standalone)').matches) share.open = true;
+
+    const install = document.getElementById('card-install')!;
+    if (installPrompt) show(install);
+    install.onclick = async () => {
+      await installPrompt?.prompt();
+      installPrompt = null;
+      install.style.display = 'none';
+    };
+
+    const send = document.getElementById('card-send')!;
+    if (navigator.share) show(send);
+    // Rejects when the share sheet is dismissed; nothing to report.
+    send.onclick = () => navigator.share({ title: 'Ilias Ennajmi', url: send.dataset.url }).catch(() => {});
+
+    const nfc = document.getElementById('nfc-write')!;
+    const status = document.getElementById('nfc-status')!;
+    const NDEFReader = (window as any).NDEFReader;
+    if (NDEFReader) {
+      show(nfc);
+      nfc.onclick = async () => {
+        status.textContent = 'Hold a tag to the back of your phone…';
+        try {
+          await new NDEFReader().write({ records: [{ recordType: 'url', data: nfc.dataset.url }] });
+          status.textContent = 'Written. Tap the tag to test it.';
+        } catch (e) {
+          status.textContent = `Couldn't write the tag: ${(e as Error).message}`;
+        }
+      };
+    }
+
+    // Make the card open offline after a single visit: sw.js only caches what it
+    // sees a controlled page fetch, and the first visit isn't controlled yet.
+    // 'site-v2' must match CACHE in public/sw.js.
+    if ('serviceWorker' in navigator && 'caches' in window) {
+      navigator.serviceWorker.ready.then(async () => {
+        const urls = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin));
+        const cache = await caches.open('site-v2');
+        await Promise.allSettled([location.pathname, '/card.vcf', ...urls].map((u) => cache.add(u)));
+      });
+    }
+  });
+</script>

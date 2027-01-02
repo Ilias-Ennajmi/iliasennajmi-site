@@ -1,0 +1,16 @@
+{
+  "name": "Ilias Ennajmi · Card",
+  "short_name": "Ilias",
+  "description": "Ilias Ennajmi's contact card, ready to share.",
+  "id": "/card/",
+  "start_url": "/card/",
+  "scope": "/card/",
+  "display": "standalone",
+  "background_color": "#ebe5db",
+  "theme_color": "#ebe5db",
+  "lang": "en",
+  "icons": [
+    { "src": "/face/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/face/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
