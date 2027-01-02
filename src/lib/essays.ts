@@ -10,6 +10,12 @@ export async function getPublishedCollection(strand: Strand) {
   return entries.sort((a, b) => a.data.order - b.data.order);
 }
 
+/** The newest published essay across both strands. */
+export async function getLatestEssay() {
+  const all = [...(await getPublishedCollection('ulysses')), ...(await getPublishedCollection('ilias'))];
+  return all.sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime() || a.data.order - b.data.order)[0];
+}
+
 /** The essay's read time, always measured from the body — never author-declared. */
 export function readTimeOf(entry: EssayEntry): string {
   return estimateReadTime(entry.body ?? '');

@@ -3,11 +3,10 @@ interface Props {
   compact?: boolean;
 }
 const { compact = false } = Astro.props;
-import { getPublishedCollection } from '../lib/essays';
+import { getLatestEssay } from '../lib/essays';
 const redirectUrl = new URL('/thanks/', Astro.site).toString();
 // "See what you'd get" points at the newest essay across both strands.
-const all = [...(await getPublishedCollection('ulysses')), ...(await getPublishedCollection('ilias'))];
-const latest = all.sort((a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime() || a.data.order - b.data.order)[0];
+const latest = await getLatestEssay();
 ---
 <section class={`no-print${compact ? ' nl-compact' : ''}`} style="border-top:1px solid var(--coal-line);background:var(--coal-soft);">
   <div data-reveal style="position:relative;max-width:760px;margin:0 auto;padding:clamp(2.6rem,5vw,4rem) clamp(22px,6vw,64px);">

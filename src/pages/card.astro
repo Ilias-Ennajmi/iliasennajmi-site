@@ -1,11 +1,39 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ContactLinks from '../components/ContactLinks.astro';
-import { getStartHerePath } from '../lib/essays';
+import Face from '../components/Face.astro';
+import { getLatestEssay } from '../lib/essays';
+import { SITE } from '../lib/site';
 
 const cardUrl = new URL('/card/', Astro.site).href;
-const first = (await getStartHerePath())[0];
+const latest = await getLatestEssay();
 const tool = 'background:none;cursor:pointer;color:var(--ash);';
+
+// Line icons, drawn here in the TabBar's style (24px grid, 1.5 stroke). Generic
+// objects on purpose: DESIGN.md rules out third-party logos, so LinkedIn is a
+// briefcase, not the LinkedIn mark. Used as CSS masks, so they take the text color.
+const paths = {
+  mail: '<rect x="3" y="5" width="18" height="14"/><path d="M3 7l9 6 9-6"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13"/><path d="M9 7V4h6v3M3 13h18"/>',
+  camera: '<rect x="3" y="6" width="18" height="14"/><circle cx="12" cy="13" r="4"/><path d="M8 6l1.5-2.5h5L16 6"/>',
+  bubble: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+  page: '<rect x="5" y="3" width="14" height="18"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  save: '<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 7-6s7 2 7 6M19 5v6M16 8h6"/>',
+  qr: '<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2M20 14v6h-6"/>',
+  swap: '<path d="M4 9h15l-3-3M20 15H5l3 3"/>',
+  send: '<path d="M4 12l16-8-6 16-3-7z"/>',
+  idcard: '<rect x="3" y="5" width="18" height="14"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.5-2 6 0M14 10h4M14 13h4"/>',
+  install: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  nfc: '<path d="M6 9a4.5 4.5 0 0 1 0 6M10 6.5a8.5 8.5 0 0 1 0 11M14 4a12.5 12.5 0 0 1 0 16"/>',
+  pin: '<path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+  phone: '<rect x="7" y="3" width="10" height="18"/><path d="M11 17.5h2"/>',
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  book: '<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
+};
+const url = (d: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`)}")`;
+const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
 ---
 <BaseLayout
   title="Ilias Ennajmi · Card"
@@ -16,51 +44,166 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
   manifest="/card.webmanifest"
 >
 <main id="main-content">
-  <section class="card" style="min-height:78svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(1.6rem,4vh,2.4rem);padding:clamp(7rem,14vh,10rem) clamp(22px,6vw,64px) clamp(4rem,8vw,6rem);">
-    <p style="margin:0;font-family:var(--mono);font-size:var(--fs-2xs);letter-spacing:0.24em;text-transform:uppercase;color:var(--ash);">Contact card</p>
-    <h1 style="margin:0;font-family:var(--display);font-weight:500;font-size:clamp(2.2rem,5.5vw,3.8rem);line-height:1.04;letter-spacing:-0.015em;">Ilias Ennajmi</h1>
-    <p style="margin:0;max-width:34ch;font-family:var(--body);font-weight:300;font-style:italic;font-size:clamp(1.08rem,2vw,1.3rem);line-height:1.55;color:var(--ash);text-wrap:pretty;">Marketing strategy by day, writing about why people act and who profits on the side.</p>
+  <section class="card-page">
+    <!-- The card itself: a two-sided object. Tilts with the pointer or the phone, turns over to show the QR. -->
+    <div class="vc-stage" data-xray="Endowment: you tilt it, you touch it, it feels a bit yours">
+      <div class="vc" id="vc">
+        <div class="vc-face vc-front">
+          <p class="vc-label"><span class="vc-diamond"></span>Contact card</p>
+          <Face mode="observer" uid="card" class="vc-portrait" style="width:clamp(96px,30vw,128px);height:clamp(96px,30vw,128px);" />
+          <h1 class="vc-name">Ilias Ennajmi</h1>
+          {SITE.role && <p class="vc-label vc-role">{SITE.role}</p>}
+          <p class="vc-line">Marketing strategy by day, writing about why people act and who profits on the side.</p>
+          <p class="vc-label vc-foot">ennajmi.space</p>
+          <!-- Filled by the script when the link carries ?at=: where and when this card was handed over. -->
+          <p id="vc-stamp" class="vc-stamp" data-xray="A place and a date turn a stranger into a memory"></p>
+        </div>
+        <div class="vc-face vc-back">
+          <p class="vc-label"><span class="vc-diamond"></span>Ilias Ennajmi</p>
+          <!-- shortcut: static QR of the production URL (no build-time QR dependency); regenerate public/card-qr.svg if the domain changes.
+               Fixed light tile: scanners need dark-on-light even in the site's ink mode. -->
+          <img id="vc-qr" src="/card-qr.svg" alt={`QR code that opens ${cardUrl}`} width="240" height="240" class="vc-qr" />
+          <p class="vc-label">Scan to open this card</p>
+          <p class="vc-label vc-foot">ennajmi.space/card</p>
+        </div>
+      </div>
+    </div>
+    <button id="vc-flip" type="button" class="card-small ic" aria-pressed="false" style={`background:none;cursor:pointer;${ic('qr')}`}>Turn over for the QR code</button>
 
-    <a href="/card.vcf" class="charge pill-cta" style="color:var(--ember);">Save contact</a>
+    <!-- Pinned to the bottom of the screen: the one action that must always be in reach. -->
+    <a href="/card.vcf" id="card-save" class="charge pill-cta ic vc-save" style={`background:var(--ember);border-color:var(--ember);color:var(--coal);${ic('save')}`} data-xray="Isolation effect: the only red thing here">Save contact</a>
 
-    <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(14px,2.4vh,22px);">
+    <div class="vc-links" style={`--ic-mail:${url(paths.mail)};--ic-linkedin:${url(paths.briefcase)};--ic-instagram:${url(paths.camera)};--ic-substack:${url(paths.page)};--ic-phone:${url(paths.phone)};--ic-chat:${url(paths.chat)};--ic-globe:${url(paths.globe)};`}>
+      {SITE.phone && <a href={`tel:${SITE.phone}`} class="charge contact-link contact-ember">Call</a>}
+      {SITE.phone && <a href={`https://wa.me/${SITE.phone.replace(/\D/g, '')}`} class="charge contact-link contact-ember" target="_blank" rel="noopener noreferrer">WhatsApp</a>}
       <ContactLinks />
+      <a href="/" class="charge contact-link contact-ember">Website</a>
     </div>
 
-    {first && (
-      <a href={`/essays/${first.entry.data.id}/`} class="card-small">Start reading: {first.entry.data.title} →</a>
+    {SITE.booking && <a href={SITE.booking} target="_blank" rel="noopener noreferrer" class="charge pill-cta ic" style={`color:var(--ash);${ic('calendar')}`}>Book a call</a>}
+
+    <!-- What the paid card services call "exchange contact". A native POST to Web3Forms, like the
+         newsletter form (see NewsletterSignup.astro for why there is no fetch): it emails the details
+         to Ilias and comes back to /card/?sent. The script fills in `met` and `redirect`. -->
+    <p id="card-sent" role="status" hidden style="margin:0;font-family:var(--body);font-style:italic;font-size:1.15rem;color:var(--ember);">Got it, thank you. I'll be in touch.</p>
+    <details id="card-exchange">
+      <summary class="charge pill-cta ic" data-xray="Reciprocity: I gave you mine first" style={`color:var(--ash);${ic('swap')}`}>Send me your details</summary>
+      <form method="POST" action="https://api.web3forms.com/submit" class="vc-form">
+        <input type="hidden" name="access_key" value="481caace-3748-4a49-9b59-4126cb718b94" />
+        <input type="hidden" name="subject" value="Contact card: someone sent their details" />
+        <input type="hidden" name="redirect" value={`${cardUrl}?sent`} />
+        <input type="hidden" name="met" value="" />
+        <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off" />
+        <input type="text" name="name" required autocomplete="name" aria-label="Your name" placeholder="Your name" />
+        <input type="text" name="contact" required aria-label="Your email or phone" placeholder="Email or phone" />
+        <textarea name="note" rows="2" aria-label="A note (optional)" placeholder="A note (optional)"></textarea>
+        <button type="submit" class="charge pill-cta" style="background:var(--bone);border-color:var(--bone);color:var(--coal);cursor:pointer;">Send</button>
+      </form>
+    </details>
+
+    {latest && (
+      <a href={`/essays/${latest.data.id}/`} class="card-small ic" style={ic('book')}>Latest essay: {latest.data.title} →</a>
     )}
 
-    <!-- Tools for handing the card on. Closed for visitors; the script opens it
-         when the page runs as the installed app, where showing the QR is the point. -->
-    <details id="card-share" class="card-share">
+    <!-- Ilias's own tools for handing the card out. Hidden from visitors: the script reveals them
+         in the installed app, or after one visit to /card/?me (remembered on that device). -->
+    <details id="card-share" hidden>
       <summary class="card-small">Share this card</summary>
       <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(1rem,2.5vh,1.4rem);margin-top:clamp(1.2rem,3vh,1.8rem);">
-        <!-- shortcut: static QR of the production URL (no build-time QR dependency); regenerate public/card-qr.svg if the domain changes.
-             Fixed light tile: scanners need dark-on-light even in the site's ink mode. -->
-        <img src="/card-qr.svg" alt={`QR code that opens ${cardUrl}`} width="240" height="240" style="background:#fff;border-radius:12px;padding:6px;" />
-        <button id="card-send" type="button" data-url={cardUrl} class="charge pill-cta" style={`display:none;${tool}`}>Send the link</button>
-        <button id="card-install" type="button" class="charge pill-cta" style={`display:none;${tool}`}>Add to home screen</button>
+        <!-- Names the event you're at. The QR, the link and the NFC tag then carry it, and the other person's card gets stamped with it. -->
+        <label class="vc-place">
+          <span class="vc-label ic" style={ic('pin')}>Where are you handing it out?</span>
+          <input id="card-place" type="text" maxlength="40" autocomplete="off" placeholder="Web Summit, a dinner…" />
+        </label>
+        <button id="card-send" type="button" data-url={cardUrl} class="charge pill-cta ic" style={`display:none;${tool}${ic('send')}`}>Send the link</button>
+        <button id="card-file" type="button" class="charge pill-cta ic" style={`display:none;${tool}${ic('idcard')}`}>Send as a contact file</button>
+        <button id="card-install" type="button" class="charge pill-cta ic" style={`display:none;${tool}${ic('install')}`}>Add to home screen</button>
         <!-- Web NFC is Chrome-on-Android only. -->
-        <button id="nfc-write" type="button" data-url={cardUrl} class="charge pill-cta" style={`display:none;${tool}`}>Write to NFC tag</button>
+        <button id="nfc-write" type="button" data-url={cardUrl} class="charge pill-cta ic" style={`display:none;${tool}${ic('nfc')}`}>Write to NFC tag</button>
         <p id="nfc-status" role="status" style="margin:0;min-height:1.5em;font-family:var(--body);font-style:italic;color:var(--ash);"></p>
       </div>
     </details>
 
-    <a href="/" class="card-small">The site</a>
+    <button type="button" class="xr-toggle card-small" style="background:none;cursor:pointer;">See this card's tricks</button>
+
   </section>
 </main>
 </BaseLayout>
 
 <style>
-  .card-small { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ash); border-bottom: 1px solid var(--coal-line); padding-bottom: 4px; }
+  .card-page { min-height: 78svh; display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(1.4rem, 3.5vh, 2.2rem); padding: clamp(2rem, 6vh, 4rem) clamp(22px, 6vw, 64px) 7.5rem; }
+  /* The card is an app screen, not a site page: no site header, footer or tab bar. The Website tile is the way out. */
+  :global(body:has(.card-page) :is(#sn-bar, #tb, footer)) { display: none !important; }
+  :global(body:has(.card-page) .xr-chip) { bottom: 92px; }
+  /* `translate`, not `transform`: .pill-cta:active scales with transform and would knock it off centre. */
+  .vc-save { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 60; white-space: nowrap; box-shadow: 0 8px 24px rgba(41, 28, 15, .22); }
+  .vc-role { color: var(--vc-acc) !important; }
+  #card-exchange { width: 100%; }
+  summary.pill-cta { cursor: pointer; list-style: none; }
+  summary.pill-cta::-webkit-details-marker { display: none; }
+  .vc-form { display: flex; flex-direction: column; gap: 10px; width: min(340px, 84vw); margin: 1.2rem auto 0; }
+  .vc-form :is(input, textarea) { border: 1px solid var(--coal-line); background: var(--card); color: var(--bone); font-family: var(--body); font-size: 1.05rem; padding: 13px 14px; resize: vertical; }
+  .vc-form :is(input, textarea):focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+  .card-small { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ash); border: 0; border-bottom: 1px solid var(--coal-line); padding: 0 0 4px; }
+  /* Full width, so the tools inside centre on the page instead of overflowing a shrink-wrapped box. */
+  #card-share { width: 100%; }
   summary.card-small { display: inline-block; cursor: pointer; list-style: none; }
   summary.card-small::-webkit-details-marker { display: none; }
-  /* Installed app: the QR is what you opened it for, so it leads. */
-  @media (display-mode: standalone) { .card-share { order: -1; } }
+
+  /* --tx/--ty run -1..1 (pointer or phone tilt); --flip is 0 or 180deg. */
+  .vc-stage { perspective: 1100px; width: min(340px, 84vw); aspect-ratio: 5 / 7; animation: vc-deal .9s cubic-bezier(.2, .8, .2, 1) both; }
+  /* A bright card in both themes: near-white stock, ink type, and the vivid red doing the shouting. */
+  .vc { --vc-bg: #fbf8f2; --vc-fg: #291c0f; --vc-acc: #d92e1c; }
+  .vc-face .vc-label, .vc-line { color: color-mix(in srgb, var(--vc-fg) 74%, transparent); }
+  .vc { --tx: 0; --ty: 0; --flip: 0deg; position: relative; width: 100%; height: 100%; cursor: pointer; transform-style: preserve-3d; transform: rotateX(calc(var(--ty) * -9deg)) rotateY(calc(var(--tx) * 11deg + var(--flip))); transition: transform .55s cubic-bezier(.2, .8, .2, 1); }
+  .vc.is-flipped { --flip: 180deg; }
+  .vc-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(.7rem, 2vh, 1.1rem); padding: clamp(20px, 6vw, 30px); background: var(--vc-bg); color: var(--vc-fg); border-top: 7px solid var(--vc-acc); padding-top: 52px; padding-bottom: 58px; box-shadow: var(--press); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+  .vc-back { transform: rotateY(180deg); }
+  /* A band of light that slides across the front as the card tilts. */
+  .vc-front::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .3) 50%, transparent 58%) no-repeat; background-size: 260% 100%; background-position: calc(50% + var(--tx) * 45%) 0; transition: background-position .55s cubic-bezier(.2, .8, .2, 1); }
+  .vc-label { margin: 0; display: inline-flex; align-items: center; gap: .7em; font-family: var(--mono); font-size: var(--fs-2xs); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ash); }
+  .vc-diamond { width: 6px; height: 6px; background: var(--vc-acc); transform: rotate(45deg); flex: none; }
+  .vc-face > .vc-label:first-child { position: absolute; top: 24px; left: 0; right: 0; justify-content: center; }
+  /* The foot is a solid red band across the bottom edge of the card. */
+  .vc-face .vc-foot { position: absolute; left: 0; right: 0; bottom: 0; justify-content: center; padding: 14px 8px; background: var(--vc-acc); color: #fff; font-weight: 600; }
+  .vc-name { margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(1.9rem, 8vw, 2.5rem); line-height: 1.04; letter-spacing: -0.015em; }
+  .vc-line { margin: 0; max-width: 26ch; font-family: var(--body); font-weight: 300; font-style: italic; font-size: 1.05rem; line-height: 1.45; text-wrap: pretty; }
+  /* The engraving is dark ink, so it sits on a fixed paper medallion whatever the card colour. */
+  .vc-face :global(.vc-portrait) { background: #ebe5db; border-radius: 50%; box-shadow: 0 0 0 3px var(--vc-bg), 0 0 0 4.5px var(--vc-acc); }
+  .vc-qr { width: 78%; height: auto; background: #fff; padding: 8px; }
+  /* An ink stamp over the corner of the card. pp-note-stamp (motion.css) ends at rotate(-8deg). */
+  .vc-stamp { display: none; position: absolute; top: 50px; right: 6px; max-width: 94px; margin: 0; padding: 6px 8px; border: 1.5px solid var(--vc-acc); color: var(--vc-acc); font-family: var(--mono); font-size: 0.56rem; font-weight: 600; line-height: 1.5; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; transform: rotate(-8deg); }
+  .vc-stamp.is-on { display: block; animation: pp-note-stamp .6s cubic-bezier(.2, .9, .3, 1.2) .9s both; }
+  .vc-place { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(340px, 84vw); padding: 14px; border: 1px solid var(--coal-line); }
+  .vc-place input { width: 100%; border: 0; background: none; text-align: center; color: var(--bone); font-family: var(--display); font-size: 1.3rem; }
+  .vc-place input::placeholder { color: var(--ash); opacity: .6; }
+  @keyframes vc-deal { from { opacity: 0; transform: translateY(36px) rotate(-5deg); } }
+
+  /* Icons: a mask of --ic in the text color, ahead of the label. */
+  .ic::before, .vc-links :global(.contact-link)::before { content: ''; display: inline-block; width: 1.5em; height: 1.5em; margin-right: .7em; vertical-align: -0.42em; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+  .vc-links :global(.contact-link)::before { width: 1.05em; height: 1.05em; margin-right: .5em; vertical-align: -0.14em; background: var(--ember); }
+  .vc-links :global(a[href^="mailto"]) { --ic: var(--ic-mail); }
+  .vc-links :global(a[href*="linkedin"]) { --ic: var(--ic-linkedin); }
+  .vc-links :global(a[href*="instagram"]) { --ic: var(--ic-instagram); }
+  /* The card shows the website in place of Threads; ContactLinks is shared with other pages, so it is hidden here. */
+  .vc-links :global(a[href*="threads"]) { display: none; }
+  .vc-links :global(a[href="/"]) { --ic: var(--ic-globe); }
+  .vc-links :global(a[href*="substack"]) { --ic: var(--ic-substack); }
+  .vc-links :global(a[href^="tel"]) { --ic: var(--ic-phone); }
+  .vc-links :global(a[href*="wa.me"]) { --ic: var(--ic-chat); }
+
+  /* The shared contact links, set as a grid of tiles instead of a tall list. */
+  .vc-links { display: grid; grid-template-columns: 1fr 1fr; width: min(340px, 84vw); border-top: 1px solid var(--coal-line); border-left: 1px solid var(--coal-line); background: var(--card); }
+  .vc-links :global(.contact-link) { font-size: 1.15rem; padding: 16px 8px; border-right: 1px solid var(--coal-line); transition: background .3s, color .3s; }
+  .vc-links :global(.contact-link:hover) { background: var(--coal-soft); }
+  .vc-links :global(a[href^="mailto"]) { grid-column: 1 / -1; }
+  /* Reduced motion: global.css already switches off every animation and transition. */
 </style>
 
+
 <script>
+  import QRCode from 'qrcode';
+
   // The buttons use inline display:none because .pill-cta's display beats [hidden].
   const show = (el: HTMLElement) => { el.style.display = ''; };
 
@@ -73,11 +216,119 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
     if (btn) show(btn);
   });
 
+  const clamp = (n: number) => Math.max(-1, Math.min(1, n));
+  const tilt = (x: number, y: number) => {
+    const vc = document.getElementById('vc');
+    vc?.style.setProperty('--tx', clamp(x).toFixed(3));
+    vc?.style.setProperty('--ty', clamp(y).toFixed(3));
+  };
+  // One window listener for the module's lifetime; it finds the card (if any) per event.
+  // Fires without a prompt on Android; iOS needs a permission this page doesn't ask for.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma == null || e.beta == null) return;
+      tilt(e.gamma / 25, (e.beta - 45) / 25); // 45deg: roughly how a phone is held
+    });
+  }
+
   // astro:page-load rather than top-level: the ClientRouter swaps pages without re-running modules.
   document.addEventListener('astro:page-load', () => {
     const share = document.getElementById('card-share') as HTMLDetailsElement | null;
     if (!share) return; // not the card page
-    if (matchMedia('(display-mode: standalone)').matches) share.open = true;
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+    // Not a lock, only tidiness: nothing in here is secret, it just means nothing to a visitor.
+    if (standalone || new URLSearchParams(location.search).has('me')) localStorage.setItem('card-owner', '1');
+    share.hidden = !localStorage.getItem('card-owner');
+    if (standalone) share.open = true;
+
+    const vc = document.getElementById('vc')!;
+    const flip = document.getElementById('vc-flip')!;
+    // Keep the screen on while someone is scanning the QR side.
+    let awake: any = null;
+    const turn = () => {
+      const back = vc.classList.toggle('is-flipped');
+      if (back) (navigator as any).wakeLock?.request('screen').then((l: any) => { awake = l; }).catch(() => {});
+      else { awake?.release(); awake = null; }
+      flip.setAttribute('aria-pressed', String(back));
+      flip.textContent = back ? 'Turn back' : 'Turn over for the QR code';
+      navigator.vibrate?.(10);
+    };
+    vc.onclick = turn;
+    flip.onclick = turn;
+    // Opened from the home-screen icon: you're about to show it to someone, so land on the QR.
+    if (standalone) turn();
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      vc.onpointermove = (e) => {
+        if (e.pointerType === 'touch') return; // phones tilt with the gyroscope instead
+        const r = vc.getBoundingClientRect();
+        tilt(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+      };
+      vc.onpointerleave = () => tilt(0, 0);
+    }
+
+    // --- Where we met -------------------------------------------------------
+    // Receiving side: ?at=Web%20Summit stamps the card. textContent only: the value comes from the URL.
+    const params = new URLSearchParams(location.search);
+    const at = params.get('at')?.trim().slice(0, 40);
+    const fmt = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    let met = new Date();
+    // Opens per event, in whichever analytics provider is configured (see Analytics.astro). Your own opens don't count.
+    const track = (window as any).track as ((name: string, props?: object) => void) | undefined;
+    if (!localStorage.getItem('card-owner') && !params.has('sent')) track?.('card-open', { at: at || 'direct' });
+    if (at) {
+      // Remember the first opening, so the date is when you met, not when you looked again.
+      const key = `card-met:${at}`;
+      let day = localStorage.getItem(key);
+      if (!day) { day = new Date().toISOString(); localStorage.setItem(key, day); }
+      met = new Date(day);
+      const stamp = document.getElementById('vc-stamp')!;
+      stamp.textContent = `Met at ${at} · ${fmt(met)}`;
+      stamp.classList.add('is-on');
+    }
+
+    // --- Exchange form: carry the place along, and come back to the same card ---
+    const form = document.querySelector<HTMLFormElement>('.vc-form')!;
+    (form.elements.namedItem('met') as HTMLInputElement).value = at ?? '';
+    if (at) (form.elements.namedItem('redirect') as HTMLInputElement).value += `&at=${encodeURIComponent(at)}`;
+    if (params.has('sent')) {
+      document.getElementById('card-sent')!.hidden = false;
+      document.getElementById('card-exchange')!.hidden = true;
+    }
+
+    // --- The contact file, with "Met at …" written into its note -----------------
+    // sw.js only answers navigations for .vcf, so read the cached copy directly when offline.
+    const contact = async (where: string | undefined, day: Date) => {
+      const text = await ((await caches.match('/card.vcf')) ?? (await fetch('/card.vcf'))).text();
+      // vCard text values escape backslash, comma and semicolon.
+      return where ? text.replace(/^NOTE:/m, `NOTE:${`Met at ${where}, ${fmt(day)}. `.replace(/[\\,;]/g, '\\$&')}`) : text;
+    };
+    const vcf = (body: BlobPart) => new File([body], 'ilias-ennajmi.vcf', { type: 'text/vcard' });
+    document.getElementById('card-save')!.onclick = async (e) => {
+      track?.('card-save', { at: at || 'direct' });
+      if (!at) return; // the plain file: let the link do its job
+      e.preventDefault();
+      try {
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(vcf(await contact(at, met))), download: 'ilias-ennajmi.vcf' });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      } catch {
+        location.href = '/card.vcf';
+      }
+    };
+    // Handing-out side: the place you type travels in the QR, the link and the NFC tag.
+    const place = document.getElementById('card-place') as HTMLInputElement;
+    const qr = document.getElementById('vc-qr') as HTMLImageElement;
+    const cardUrl = document.getElementById('card-send')!.dataset.url!;
+    const shareUrl = () => (place.value.trim() ? `${cardUrl}?at=${encodeURIComponent(place.value.trim())}` : cardUrl);
+    const redraw = async () => {
+      localStorage.setItem('card-place', place.value.trim());
+      // No place: the static file already encodes the plain address.
+      qr.src = place.value.trim() ? await QRCode.toDataURL(shareUrl(), { errorCorrectionLevel: 'M', margin: 2, width: 480 }) : '/card-qr.svg';
+    };
+    place.value = localStorage.getItem('card-place') ?? '';
+    place.oninput = redraw;
+    if (place.value) redraw();
 
     const install = document.getElementById('card-install')!;
     if (installPrompt) show(install);
@@ -90,7 +341,14 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
     const send = document.getElementById('card-send')!;
     if (navigator.share) show(send);
     // Rejects when the share sheet is dismissed; nothing to report.
-    send.onclick = () => navigator.share({ title: 'Ilias Ennajmi', url: send.dataset.url }).catch(() => {});
+    send.onclick = () => navigator.share({ title: 'Ilias Ennajmi', url: shareUrl() }).catch(() => {});
+
+    // The contact itself through the share sheet (Quick Share, WhatsApp…), where the browser allows .vcf files.
+    const file = document.getElementById('card-file')!;
+    if (navigator.canShare?.({ files: [vcf('')] })) show(file);
+    file.onclick = async () => {
+      navigator.share({ files: [vcf(await contact(place.value.trim() || undefined, new Date()))] }).catch(() => {});
+    };
 
     const nfc = document.getElementById('nfc-write')!;
     const status = document.getElementById('nfc-status')!;
@@ -100,7 +358,7 @@ const tool = 'background:none;cursor:pointer;color:var(--ash);';
       nfc.onclick = async () => {
         status.textContent = 'Hold a tag to the back of your phone…';
         try {
-          await new NDEFReader().write({ records: [{ recordType: 'url', data: nfc.dataset.url }] });
+          await new NDEFReader().write({ records: [{ recordType: 'url', data: shareUrl() }] });
           status.textContent = 'Written. Tap the tag to test it.';
         } catch (e) {
           status.textContent = `Couldn't write the tag: ${(e as Error).message}`;
