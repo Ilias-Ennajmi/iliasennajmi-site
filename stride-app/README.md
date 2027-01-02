@@ -31,33 +31,44 @@ from the profile screen before installing a build made on another machine.
 - `src/*.tsx` – one file per screen.
 - `public/looks/` – the avatar looks.
 
-## v2
+## What is in it
 
-Built and checked in a browser
-- Insights from your own history ("What I noticed"): best time of day, strongest weekday, eating against day score, spending on low-energy days
-- Capacity warning when the week cannot hold the sessions planned, and a projected finish date from the real pace
-- A minimum version per goal that still counts on a bad day; skipping a session shows why the goal matters first
-- Low-energy days swap a session for the goal's easier activity
-- Close the day: open tasks move to tomorrow, missed sessions are re-planned, one line of notes
-- Weekly review on Sunday and Monday, then plan the week
-- Sessions are planned at the time of day they usually get done
-- A different shift pattern for one week
-- Bucket list: to buy, to do, to meet, to visit; save for an item or put it in the plan
-- Day and night themes, accent colour, a colour per goal
-- Put money aside from Today; a goal shows the pot linked to it
-- Level progress bar
+Planning
+- Goals with a road map, planned around work, shifts (a different pattern per week) or classes
+- "Something came up", rebuild week, drag a block onto another day, all with a preview first
+- Energy check that shortens or swaps sessions, a minimum version per goal, close the day, weekly review
+- Capacity warning, projected finish date, sessions planned at the time of day they usually get done
+- Insights from your own history ("What I noticed")
+- Bucket list: to buy, to do, to meet, to visit
 
-Built, only testable on a phone
-- Reminder ten minutes before each planned session
+Focus and character
+- Timer with pause, points, levels
+- Outfit in three slots (top, headwear, eyewear); some items are bought, some earned
+- Rooms unlocked by level; the avatar looks worn out after three idle days and sharp on a streak
 
-Still to do
-- A fixed signing key, then update from inside the app (needs somewhere to host the builds)
-- Backup and sync with Google Drive (needs a Google sign-in client for the app)
-- Outfit in separate slots that combine, a room to furnish, an avatar that reflects how the week is going
-- Looks earned by milestones
-- Drag a block to reschedule it
-- Read the phone calendar so existing events block time
-- Home-screen widgets, timer notification with pause and stop, Do Not Disturb during a session
-- Health Connect for weight and steps, voice entry
+Money and food
+- Income, spending, pots, recurring bills, budgets, CSV export
+- Food log with Open Food Facts search and barcode, water, weight
+
+Data
+- Online backup, encrypted on the phone, restored on another phone with the sync code
+- Backup file export and restore
+- Update notice inside the app
 - Share-my-week picture
-- With a paid API key: goals broken into stages by AI, calories from a meal photo
+
+Android only (built, not yet run on a phone)
+- Fingerprint lock, reminders before sessions, timer notification with Pause and Stop
+- Phone calendar read as busy time, Do Not Disturb during focus, dictation, home-screen widget
+
+Not built
+- Health Connect
+- Goals broken into stages by AI, calories from a meal photo (both need a paid API key)
+
+## Releasing a new version
+
+1. The signing key is the file `stride-signing.keystore` in the owner's Google Drive folder "Stride app (signing key - keep)".
+   Copy it to `~/.android/debug.keystore` before building. A build signed with any other key will not install over the app.
+2. Create `.env` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY` (the project's URL and anon key). It is not committed.
+3. Raise `version` in `package.json` and `versionCode` / `versionName` in `android/app/build.gradle`, then `npm run apk`.
+4. Upload the APK to the `stride-releases` storage bucket under a new file name and set `version` and `url`
+   in the one row of the `stride_release` table. Phones show the update notice on their next launch.

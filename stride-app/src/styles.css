@@ -138,3 +138,16 @@ p.card { display: block; }
 .sheet > header { display: flex; justify-content: space-between; align-items: center; }
 .sheet h2 { margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* v3: rooms, outfit slots, moods, drag, lock */
+.room { width: 100%; border-radius: 18px; background: var(--card) center / cover; display: grid; place-items: center; padding: 18px 0; }
+.rooms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.rooms img { aspect-ratio: 16 / 9; }
+img.tired { filter: saturate(0.35) brightness(0.8); }
+img.sharp { box-shadow: 0 0 0 3px var(--accent); }
+.grip { flex: none; width: 32px; min-height: 44px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
+.block.dragging { position: relative; z-index: 5; opacity: 0.9; box-shadow: 0 8px 24px #0008; }
+.mic { flex: none; width: 44px; padding: 0; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.code { font-family: ui-monospace, monospace; font-size: 15px; word-break: break-all; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; user-select: all; }
+a.update { display: block; margin: 12px 16px 0; color: var(--text); text-decoration: none; }

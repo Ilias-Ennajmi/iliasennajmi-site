@@ -9,11 +9,15 @@
     "apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
     "@capacitor/android": "^8.7.2",
     "@capacitor/core": "^8.7.2",
     "@capacitor/filesystem": "^8.1.7",
     "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/preferences": "^8.0.2",
     "@capacitor/share": "^8.0.4",
+    "@capgo/capacitor-native-biometric": "^8.9.3",
+    "@ebarooni/capacitor-calendar": "^8.12.1",
     "@fontsource-variable/space-grotesk": "^6.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -25,5 +29,6 @@
     "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
-  }
+  },
+  "version": "1.1.0"
 }

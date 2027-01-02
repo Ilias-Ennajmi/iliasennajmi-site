@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { listen, native } from './native.ts'
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -69,4 +70,10 @@ export function Time({ label, value, onChange }: { label: string; value: number;
   return <Field label={label}><input type="time" value={toHM(value)} onChange={e => e.target.value && onChange(fromHM(e.target.value))} /></Field>
 }
 
-export const lookSrc = (id: string) => `./looks/${id}.webp`
+export const lookSrc = (o: { top: string; head: string; eyes: string } = { top: 'base', head: '', eyes: '' }) => `./looks/${o.top}-${o.head || 'none'}-${o.eyes || 'none'}.webp`
+
+/** Dictation button, shown only inside the Android app. */
+export function Mic({ onText }: { onText: (text: string) => void }) {
+  if (!native) return null
+  return <button type="button" className="mic" aria-label="Dictate" onClick={async () => { const t = await listen(); if (t) onText(t) }}>🎤</button>
+}

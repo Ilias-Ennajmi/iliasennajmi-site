@@ -3,7 +3,8 @@ import { addDays, applyEnergy, buildWeek, dayScore, fmtTime, goalProgress, toDat
 import { insights } from './insights.ts'
 import { TxSheet } from './Money.tsx'
 import { propose } from './Plan.tsx'
-import { currentStreak, dayFood, money, monthMoney, recap, today, update, useStore } from './store.ts'
+import { currentStreak, dayFood, money, monthMoney, mood, recap, today, update, useStore } from './store.ts'
+import { shareWeek } from './share.ts'
 import { BlockRow, BlockSheet } from './Plan.tsx'
 import { Bar, Field, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
 
@@ -42,7 +43,7 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
           <p className="muted">{toDate(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1>{s.profile.name ? `Hi ${s.profile.name}` : 'Today'}</h1>
         </div>
-        <button className="avatar" onClick={() => go('me')} aria-label="Profile"><img src={lookSrc(s.look)} alt="" /></button>
+        <button className="avatar" onClick={() => go('me')} aria-label="Profile"><img className={mood(s)} src={lookSrc(s.outfit)} alt="" /></button>
       </header>
 
       <section className="stats">
@@ -136,6 +137,7 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
           </section>
           {seen.length > 0 && <ul className="plain">{seen.map(x => <li key={x}>{x}</li>)}</ul>}
           {s.goals.map(g => { const p = goalProgress(g, s.blocks, day); return <p key={g.id} className={p.lateWeeks ? 'warn' : 'muted'}>{g.name}: {p.done}/{p.total} sessions{p.lateWeeks ? `, ${p.lateWeeks > 26 ? 'more than six months' : `${p.lateWeeks} week${p.lateWeeks > 1 ? 's' : ''}`} late at this pace` : ', on pace'}</p> })}
+          <button onClick={() => shareWeek(s)}>Share my week</button>
           <button className="primary" onClick={() => { update(st => { st.blocks = propose(st, weekday(day) === 6 ? addDays(day, 1) : day).blocks }); setSheet(null); go('plan') }}>Plan {weekday(day) === 6 ? 'next' : 'this'} week</button>
         </Sheet>
       )}

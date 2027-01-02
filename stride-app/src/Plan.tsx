@@ -4,7 +4,7 @@ import {
   type Block, type Goal, type Rebuilt,
 } from './plan.ts'
 import { GOAL_COLORS, money, nowMin, potSaved, today, update, useStore, type State } from './store.ts'
-import { Bar, Field, Num, Seg, Sheet, Time } from './ui.tsx'
+import { Bar, Field, Mic, Num, Seg, Sheet, Time } from './ui.tsx'
 
 export const GOAL_CATS = ['Learning', 'Fitness', 'Career', 'Money', 'Health', 'Creative', 'Other']
 
@@ -26,10 +26,23 @@ export function Preview({ plan, title, onClose }: { plan: Rebuilt; title: string
   )
 }
 
-export function BlockRow({ b, onOpen }: { b: Block; onOpen: () => void }) {
+export function BlockRow({ b, onOpen, onDrop }: { b: Block; onOpen: () => void; onDrop?: (day: string) => void }) {
   const color = useStore().goals.find(g => g.id === b.goalId)?.color
+  const [drag, setDrag] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null)
   return (
-    <li className={`block ${b.kind}${b.done ? ' done' : ''}`} style={color ? { borderLeftColor: color } : undefined}>
+    <li className={`block ${b.kind}${b.done ? ' done' : ''}${drag ? ' dragging' : ''}`} style={{ ...(color ? { borderLeftColor: color } : {}), ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}) }}>
+      {onDrop && !b.done && (
+        // Drag the handle onto a day of the week strip to move the block there.
+        <span className="grip" role="img" aria-label={`Drag ${b.title} to another day`}
+          onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 }) }}
+          onPointerMove={e => drag && setDrag({ ...drag, dx: e.clientX - drag.x, dy: e.clientY - drag.y })}
+          onPointerCancel={() => setDrag(null)}
+          onPointerUp={e => {
+            setDrag(null)
+            const day = document.elementsFromPoint(e.clientX, e.clientY).map(el => (el as HTMLElement).dataset?.day).find(Boolean)
+            if (day && day !== b.day) onDrop(day)
+          }}>⠿</span>
+      )}
       {b.kind !== 'busy' && (
         <input type="checkbox" checked={!!b.done} aria-label={`${b.title} done`}
           onChange={() => update(s => { const x = s.blocks.find(x => x.id === b.id); if (x) x.done = !x.done })} />
@@ -75,6 +88,7 @@ export function BlockSheet({ id, day = today(), onClose, onFocus }: { id: string
   return (
     <Sheet title={existing ? 'Edit' : b.kind === 'busy' ? 'Something came up' : 'New task'} onClose={onClose}>
       {b.kind !== 'goal' && <Field label={b.kind === 'busy' ? 'What is it?' : 'Task'}><input autoFocus value={b.title} onChange={e => set({ title: e.target.value })} placeholder={b.kind === 'busy' ? 'Dentist, overtime…' : 'Call the bank'} /></Field>}
+      {b.kind !== 'goal' && <Mic onText={title => set({ title })} />}
       <Field label="Day">
         <select value={b.day} onChange={e => set({ day: e.target.value })}>
           {days.map(d => <option key={d} value={d}>{dayName(d)} {d.slice(8)}</option>)}
@@ -190,7 +204,7 @@ export default function Plan({ onFocus }: { onFocus: (b: Block) => void }) {
       <div className="week">
         <button className="ghost" aria-label="Previous week" onClick={() => setDay(addDays(day, -7))}>‹</button>
         {days.map(d => (
-          <button key={d} className="daychip" aria-pressed={d === day} aria-current={d === today() ? 'date' : undefined} onClick={() => setDay(d)}>
+          <button key={d} data-day={d} className="daychip" aria-pressed={d === day} aria-current={d === today() ? 'date' : undefined} onClick={() => setDay(d)}>
             <span>{dayName(d)}</span><b>{d.slice(8)}</b>
             <i style={{ opacity: Math.min(1, s.blocks.filter(b => b.day === d && b.kind !== 'busy').length / 4) }} />
           </button>
@@ -202,7 +216,7 @@ export default function Plan({ onFocus }: { onFocus: (b: Block) => void }) {
         <>
           <ul className="blocks">
             {busyFor(s.profile, day).map(([a, b]) => <li key={a} className="block busy"><div className="block-main"><b>{s.profile.weekType === 'student' ? 'Classes' : s.profile.weekType === 'shifts' && a === 0 ? 'Sleep after night shift' : 'Work'}</b><span>{fmtTime(a)} – {fmtTime(b)}</span></div></li>)}
-            {blocks.map(b => <BlockRow key={b.id} b={b} onOpen={() => setOpen(b.id)} />)}
+            {blocks.map(b => <BlockRow key={b.id} b={b} onOpen={() => setOpen(b.id)} onDrop={d => setPlan(propose(s, d, false, s.blocks.map(x => (x.id === b.id ? { ...x, day: d } : x))))} />)}
             {blocks.length === 0 && <li className="muted empty">Nothing planned for this day.</li>}
           </ul>
           {cap.over && day >= today() && <p className="card warn">This week has {hrs(cap.free)} free and {hrs(cap.needed)} of sessions left to do. Lower a goal’s sessions or something will not fit.</p>}

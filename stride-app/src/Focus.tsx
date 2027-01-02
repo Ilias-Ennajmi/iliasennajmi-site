@@ -2,24 +2,61 @@ import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { uid, type Block } from './plan.ts'
-import { LOOKS, POINTS_PER_MIN, level, nowMin, today, update, useStore, type Timer } from './store.ts'
+import { dnd } from './native.ts'
+import { EARN, ITEMS, POINTS_PER_MIN, ROOMS, getState, level, mood, nowMin, today, update, useStore, type Outfit, type Timer } from './store.ts'
 import { Bar, Field, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
 
 const PRESETS = [25, 30, 50, 90]
-const NOTE_ID = 1
+const NOTE_ID = 1, LIVE_ID = 2
+const SLOTS: [keyof Outfit, string][] = [['top', 'Top'], ['head', 'Headwear'], ['eyes', 'Eyewear']]
 
+/** One notification for the end of the session, and one that stays up meanwhile with Pause and Stop. */
 async function notifyAt(end: number) {
   try {
     if (Capacitor.isNativePlatform()) {
       if ((await LocalNotifications.requestPermissions()).display !== 'granted') return
-      await LocalNotifications.schedule({ notifications: [{ id: NOTE_ID, title: 'Focus session done', body: 'Open Stride to collect your points.', schedule: { at: new Date(end), allowWhileIdle: true } }] })
+      await LocalNotifications.registerActionTypes({ types: [{ id: 'FOCUS', actions: [{ id: 'pause', title: 'Pause' }, { id: 'stop', title: 'Stop' }] }] })
+      await LocalNotifications.schedule({ notifications: [
+        { id: NOTE_ID, title: 'Focus session done', body: 'Open Stride to collect your points.', schedule: { at: new Date(end), allowWhileIdle: true } },
+        { id: LIVE_ID, title: `Focus until ${new Date(end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, body: 'Session running', ongoing: true, autoCancel: false, actionTypeId: 'FOCUS' },
+      ] })
     } else if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission()
   } catch { /* the timer still works without a notification */ }
 }
-const cancelNotify = () => { if (Capacitor.isNativePlatform()) LocalNotifications.cancel({ notifications: [{ id: NOTE_ID }] }).catch(() => {}) }
+const cancelNotify = () => { if (Capacitor.isNativePlatform()) LocalNotifications.cancel({ notifications: [{ id: NOTE_ID }, { id: LIVE_ID }] }).catch(() => {}) }
+
+export function startTimer(minutes: number, goalId?: string, blockId?: string) {
+  const end = Date.now() + minutes * 60_000
+  update(s => { s.timer = { end, minutes, goalId, blockId } })
+  notifyAt(end)
+  if (getState().dnd) dnd(true)
+}
+export function pauseTimer() {
+  const t = getState().timer
+  if (!t || t.paused !== undefined) return
+  update(s => { s.timer!.paused = Math.max(0, t.end - Date.now()) })
+  cancelNotify()
+}
+export function resumeTimer() {
+  const t = getState().timer
+  if (t?.paused === undefined) return
+  const end = Date.now() + t.paused
+  update(s => { s.timer = { ...t, end, paused: undefined } })
+  notifyAt(end)
+}
+/** Stops early and returns the whole minutes done. */
+export function stopTimer(): number {
+  const t = getState().timer
+  if (!t) return 0
+  const mins = Math.floor((t.minutes * 60_000 - (t.paused ?? t.end - Date.now())) / 60_000)
+  finish(t, mins)
+  return mins
+}
 
 /** Ends the running timer and pays out the minutes actually done. */
 export function finish(t: Timer, minutes: number) {
+  cancelNotify()
+  if (getState().dnd) dnd(false)
   update(s => {
     s.timer = undefined
     if (minutes < 1) return
@@ -48,25 +85,16 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
   useEffect(() => {
     if (!t) return
     // Display only: App ends the session, so it also ends while another tab is open.
+    setNow(Date.now())
     const id = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(id)
   }, [t])
 
-  const start = () => {
-    const end = Date.now() + minutes * 60_000
-    update(st => { st.timer = { end, minutes, goalId: goalId || undefined, blockId: preset?.id } })
-    clearPreset()
-    notifyAt(end)
-  }
-  const stopEarly = () => {
-    if (!t) return
-    const mins = Math.floor((t.minutes * 60_000 - (t.end - Date.now())) / 60_000)
-    cancelNotify()
-    finish(t, mins)
-    if (mins >= 1) setDone(mins)
-  }
+  const start = () => { startTimer(minutes, goalId || undefined, preset?.id); clearPreset() }
+  const stopEarly = () => { const mins = stopTimer(); if (mins >= 1) setDone(mins) }
+  const feel = mood(s)
 
-  const left = t ? Math.max(0, t.end - now) : minutes * 60_000
+  const left = t ? t.paused ?? Math.max(0, t.end - now) : minutes * 60_000
   const mm = String(Math.floor(left / 60_000)).padStart(2, '0')
   const ss = String(Math.floor(left / 1000) % 60).padStart(2, '0')
   const total = s.sessions.reduce((n, x) => n + x.minutes, 0)
@@ -74,15 +102,21 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
   return (
     <main className="focus">
       <header className="top"><h1>Focus</h1><span className="muted">Level {level(s)} · {s.points} pts</span></header>
-      <Ring size={264} value={t ? t.minutes * 60_000 - left : 0} max={t ? t.minutes * 60_000 : 1}>
-        <img className="hero" src={lookSrc(s.look)} alt="Your avatar" />
-      </Ring>
+      <div className="room" style={{ backgroundImage: `url(./rooms/${s.room}.webp)` }}>
+        <Ring size={264} value={t ? t.minutes * 60_000 - left : 0} max={t ? t.minutes * 60_000 : 1}>
+          <img className={`hero ${feel}`} src={lookSrc(s.outfit)} alt="Your avatar" />
+        </Ring>
+      </div>
+      {feel && !t && <p className="muted">{feel === 'tired' ? 'Three quiet days. One short session brings him back.' : 'On a streak and looking sharp.'}</p>}
       <p className="clock" aria-live="off">{mm}:{ss}</p>
 
       {t ? (
         <>
           <p className="muted">{s.goals.find(g => g.id === t.goalId)?.name ?? 'Free focus'} · +{t.minutes * POINTS_PER_MIN} points at the end</p>
-          <button onClick={stopEarly}>Stop and keep the minutes done</button>
+          <div className="row">
+            <button onClick={t.paused === undefined ? pauseTimer : resumeTimer}>{t.paused === undefined ? 'Pause' : 'Resume'}</button>
+            <button onClick={stopEarly}>Stop and keep the minutes done</button>
+          </div>
         </>
       ) : (
         <>
@@ -105,18 +139,39 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
       <p className="muted">{120 - (total % 120)} focus minutes to level {level(s) + 1}</p>
 
       <h2>Wardrobe</h2>
-      <div className="looks">
-        {LOOKS.map(l => {
-          const owned = s.looks.includes(l.id)
-          return (
-            <button key={l.id} className="look" aria-pressed={s.look === l.id} disabled={!owned && s.points < l.cost}
-              onClick={() => update(st => { if (!owned) { st.points -= l.cost; st.looks.push(l.id) } st.look = l.id })}>
-              <img src={lookSrc(l.id)} alt="" className={owned ? '' : 'locked'} />
-              <b>{l.name}</b>
-              <span className="muted">{owned ? (s.look === l.id ? 'Wearing' : 'Owned') : `${l.cost} pts`}</span>
-            </button>
-          )
-        })}
+      {SLOTS.map(([slot, title]) => (
+        <div key={slot}>
+          <h3>{title}</h3>
+          <div className="looks">
+            {slot !== 'top' && (
+              <button className="look" aria-pressed={!s.outfit[slot]} onClick={() => update(st => { st.outfit[slot] = '' })}>
+                <img src={lookSrc({ ...s.outfit, [slot]: '' })} alt="" /><b>None</b><span className="muted">{s.outfit[slot] ? 'Free' : 'Wearing'}</span>
+              </button>
+            )}
+            {ITEMS.filter(i => i.slot === slot).map(i => {
+              const owned = s.looks.includes(i.id), earn = EARN[i.id]
+              return (
+                <button key={i.id} className="look" aria-pressed={s.outfit[slot] === i.id} disabled={!owned && (!!earn || s.points < (i.cost ?? 0))}
+                  onClick={() => update(st => { if (!owned) { st.points -= i.cost ?? 0; st.looks.push(i.id) } st.outfit[slot] = i.id })}>
+                  <img src={lookSrc({ ...s.outfit, [slot]: i.id })} alt="" className={owned ? '' : 'locked'} />
+                  <b>{i.name}</b>
+                  <span className="muted">{owned ? (s.outfit[slot] === i.id ? 'Wearing' : 'Owned') : earn ? earn.how : `${i.cost} pts`}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+
+      <h2>Room</h2>
+      <div className="rooms">
+        {ROOMS.map(r => (
+          <button key={r.id} className="look" aria-pressed={s.room === r.id} disabled={level(s) < r.level} onClick={() => update(st => { st.room = r.id })}>
+            <img src={`./rooms/${r.id}.webp`} alt="" className={level(s) < r.level ? 'locked' : ''} />
+            <b>{r.name}</b>
+            <span className="muted">{level(s) < r.level ? `Level ${r.level}` : s.room === r.id ? 'Here now' : 'Unlocked'}</span>
+          </button>
+        ))}
       </div>
 
       <h2>Sessions</h2>

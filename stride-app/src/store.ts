@@ -11,7 +11,8 @@ export type Food = { id: string; day: string; meal: string; name: string; kcal: 
 export type Session = { id: string; day: string; minutes: number; goalId?: string; note?: string }
 export type Letter = { id: string; written: string; openOn: string; text: string; opened?: boolean }
 export type Wish = { id: string; list: 'buy' | 'do' | 'meet' | 'go'; text: string; cost?: number; done?: boolean }
-export type Timer = { end: number; minutes: number; goalId?: string; blockId?: string }
+export type Timer = { end: number; minutes: number; goalId?: string; blockId?: string; paused?: number } // paused: milliseconds left while paused
+export type Outfit = { top: string; head: string; eyes: string }
 
 export type State = {
   v: 1
@@ -22,8 +23,9 @@ export type State = {
   energy: Record<string, Energy>
   sessions: Session[]
   points: number
-  look: string
-  looks: string[]
+  outfit: Outfit
+  looks: string[] // ids of the wardrobe items owned
+  room: string
   repaired: string[]
   timer?: Timer
   tx: Tx[]
@@ -42,19 +44,36 @@ export type State = {
   accent: string
   bucket: Wish[]
   shutdown: Record<string, string> // the note written when closing each day
+  rev: number // time of the last change, decides which copy wins when syncing
+  syncCode?: string
+  lock?: boolean
+  calendar?: boolean
+  dnd?: boolean
 }
 
 export const CATS = ['Food', 'Transport', 'Shopping', 'Bills', 'Fun', 'Other']
 export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
-export const LOOKS: { id: string; name: string; cost: number }[] = [
-  { id: 'base', name: 'Everyday', cost: 0 },
-  { id: 'beanie', name: 'Beanie', cost: 300 },
-  { id: 'shades', name: 'Shades', cost: 600 },
-  { id: 'cap', name: 'Cap', cost: 900 },
-  { id: 'sport', name: 'Training', cost: 1400 },
-  { id: 'coat', name: 'Overcoat', cost: 2000 },
-  { id: 'shell', name: 'Shell', cost: 2800 },
-  { id: 'suit', name: 'Tailored', cost: 4000 },
+// One picture exists for every combination of top, headwear and eyewear (public/looks/<top>-<head>-<eyes>.webp).
+export const ITEMS: { id: string; slot: keyof Outfit; name: string; cost?: number }[] = [
+  { id: 'base', slot: 'top', name: 'Everyday', cost: 0 },
+  { id: 'sport', slot: 'top', name: 'Training', cost: 1400 },
+  { id: 'shell', slot: 'top', name: 'Shell', cost: 2800 },
+  { id: 'coat', slot: 'top', name: 'Overcoat' },
+  { id: 'suit', slot: 'top', name: 'Tailored' },
+  { id: 'beanie', slot: 'head', name: 'Beanie', cost: 300 },
+  { id: 'cap', slot: 'head', name: 'Cap', cost: 900 },
+  { id: 'shades', slot: 'eyes', name: 'Shades', cost: 600 },
+]
+/** Items without a price are earned. */
+export const EARN: Record<string, { how: string; ok: (s: State) => boolean }> = {
+  coat: { how: '7-day streak', ok: s => currentStreak(s) >= 7 },
+  suit: { how: 'Finish a goal', ok: s => s.goals.some(g => s.blocks.filter(b => b.goalId === g.id && b.done).length >= g.perWeek * g.weeks) },
+}
+export const ROOMS = [
+  { id: 'studio', name: 'Studio', level: 1 },
+  { id: 'loft', name: 'Loft', level: 3 },
+  { id: 'rooftop', name: 'Rooftop', level: 6 },
+  { id: 'library', name: 'Library', level: 10 },
 ]
 export const ACCENTS = ['#c8e35b', '#f5a04a', '#7cc4f5', '#f58fb0', '#e5d3a4']
 export const GOAL_COLORS = ['#c8e35b', '#f5a04a', '#7cc4f5', '#f58fb0', '#b69cf5', '#5fd3b0']
@@ -65,16 +84,26 @@ const KEY = 'stride.v1'
 const blank = (): State => ({
   v: 1, onboarded: false,
   profile: { name: '', weekType: '9-5', workStart: 540, workEnd: 1020, shifts: ['early', 'early', 'late', 'late', 'off', 'off', 'night'], wake: 420, sleep: 1380, buffer: 30 },
-  goals: [], blocks: [], energy: {}, sessions: [], points: 0, look: 'base', looks: ['base'], repaired: [],
+  goals: [], blocks: [], energy: {}, sessions: [], points: 0, outfit: { top: 'base', head: '', eyes: '' }, looks: ['base'], room: 'studio', repaired: [],
   tx: [], pots: [], bills: [], budgets: {}, currency: '€',
   food: [], kcalTarget: 2200, water: {}, weight: [], meals: {}, shopping: [], letters: [],
-  theme: 'dark', accent: ACCENTS[0], bucket: [], shutdown: {},
+  theme: 'dark', accent: ACCENTS[0], bucket: [], shutdown: {}, rev: 0,
 })
+
+/** Fills a saved state up to the current shape; version 1 saves had one whole-picture `look`. */
+function hydrate(data: Partial<State> & { look?: string }): State {
+  const s = { ...blank(), ...data }
+  if (!data.outfit && data.look) {
+    const slot = ITEMS.find(i => i.id === data.look)?.slot
+    if (slot) s.outfit = { ...s.outfit, [slot]: data.look }
+  }
+  return s
+}
 
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return { ...blank(), ...JSON.parse(raw) }
+    if (raw) return hydrate(JSON.parse(raw))
   } catch { /* unreadable data falls through to a fresh start; the raw value is left in place */ }
   return blank()
 }
@@ -86,6 +115,10 @@ const subs = new Set<() => void>()
 export function update(fn: (s: State) => void) {
   const next = structuredClone(state)
   fn(next)
+  next.rev = Date.now()
+  put(next)
+}
+function put(next: State) {
   state = next
   localStorage.setItem(KEY, JSON.stringify(state))
   subs.forEach(f => f())
@@ -171,10 +204,26 @@ export async function exportFile(name: string, text: string, type: string) {
 }
 
 export const backupJson = () => JSON.stringify(state, null, 1)
-export function restore(json: string) {
+function parse(json: string): State {
   const data = JSON.parse(json)
   if (data?.v !== 1 || !Array.isArray(data.blocks) || !Array.isArray(data.goals)) throw new Error('This is not a Stride backup file.')
-  update(s => Object.assign(s, blank(), data))
+  return hydrate(data)
+}
+export function restore(json: string) {
+  const data = parse(json)
+  update(s => Object.assign(s, data, { syncCode: s.syncCode }))
+}
+/** Takes over the copy from the online backup as it is, keeping its own change time. */
+export function adopt(json: string, syncCode: string) {
+  put({ ...parse(json), syncCode })
+}
+
+/** How the avatar carries himself: worn out after three idle days, sharp on a streak. */
+export function mood(s: State): 'tired' | 'sharp' | '' {
+  const active = activeDays(s)
+  if (active.size === 0) return ''
+  if ([0, 1, 2].every(i => !active.has(addDays(today(), -i)))) return 'tired'
+  return currentStreak(s) >= 3 ? 'sharp' : ''
 }
 export const moneyCsv = (s: State) =>
   ['date,type,category,amount,note', ...s.tx.map(t => [t.day, t.type, t.cat, t.amount, `"${t.note.replaceAll('"', '""')}"`].join(','))].join('\n')

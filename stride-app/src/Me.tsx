@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react'
 import { DAY_NAMES, addDays, toDate, uid, weekStart, type Profile, type Shift } from './plan.ts'
 import { insights } from './insights.ts'
+import { VERSION, cloudReady, join, latest, leave, newCode, sync } from './cloud.ts'
+import { canLock, dnd, native } from './native.ts'
+import { shareWeek } from './share.ts'
 import { propose } from './Plan.tsx'
 import {
   ACCENTS, REPAIR_COST, activeDays, backupJson, currentStreak, exportFile, level, money, recap, resetAll, restore, today, update, useStore,
 } from './store.ts'
+import { useEffect } from 'react'
 import { Field, Num, Seg, Sheet, Time, lookSrc } from './ui.tsx'
 
 export function ProfileForm({ p, set }: { p: Profile; set: (patch: Partial<Profile>) => void }) {
@@ -47,6 +51,11 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [thisWeek, setThisWeek] = useState(false)
+  const [code, setCode] = useState('')
+  const [cloud, setCloud] = useState('')
+  const [bio, setBio] = useState(false)
+  useEffect(() => { canLock().then(setBio) }, [])
+  const run = (p: Promise<unknown>, ok: string) => p.then(r => setCloud(typeof r === 'string' && r !== 'off' ? { pulled: 'Newer copy downloaded.', pushed: 'Backed up just now.', same: 'Already up to date.' }[r] ?? ok : ok)).catch(e => setCloud((e as Error).message))
   const ws = weekStart(today())
   const seen = insights(s, today())
 
@@ -60,7 +69,7 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
     <main>
       <header className="top"><button className="ghost" onClick={back} aria-label="Back">‹ Back</button></header>
       <section className="me">
-        <img src={lookSrc(s.look)} alt="Your avatar" />
+        <img src={lookSrc(s.outfit)} alt="Your avatar" />
         <Field label="Name"><input value={s.profile.name} onChange={e => update(st => { st.profile.name = e.target.value })} placeholder="Your name" /></Field>
         <p className="muted">Level {level(s)} · {s.points} points · {currentStreak(s)} day streak</p>
         {canRepair && (
@@ -84,6 +93,7 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
       </section>
 
       {seen.length > 0 && <ul className="plain">{seen.map(x => <li key={x}>{x}</li>)}</ul>}
+      <button onClick={() => shareWeek(s)}>Share my week as a picture</button>
 
       <h2>Bucket list</h2>
       <button onClick={() => go('bucket')}>{s.bucket.filter(w => !w.done).length} open · to buy, do, meet and visit</button>
@@ -109,8 +119,49 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
       </div>
       <Field label="Currency symbol"><input value={s.currency} maxLength={3} onChange={e => update(st => { st.currency = e.target.value })} /></Field>
 
-      <h2>Backup</h2>
-      <p className="muted">Everything stays on this phone. Export a backup file from time to time.</p>
+      {native && (
+        <>
+          <h2>Phone</h2>
+          {bio && <label className="check"><input type="checkbox" checked={!!s.lock} onChange={e => update(st => { st.lock = e.target.checked })} /> Unlock with fingerprint</label>}
+          <label className="check"><input type="checkbox" checked={!!s.calendar} onChange={e => update(st => { st.calendar = e.target.checked; if (!e.target.checked) st.blocks = st.blocks.filter(b => !b.id.startsWith('cal-')) })} /> Plan around my phone calendar</label>
+          <label className="check"><input type="checkbox" checked={!!s.dnd} onChange={async e => {
+            const on = e.target.checked
+            // Android grants this on its own settings screen; the box stays off until access is given.
+            if (on && !(await dnd(false, true)).granted) { setMsg('Allow Stride in the screen that opened, then tick this again.'); return }
+            update(st => { st.dnd = on })
+          }} /> Do Not Disturb during focus</label>
+        </>
+      )}
+
+      {cloudReady && (
+        <>
+          <h2>Online backup</h2>
+          {s.syncCode ? (
+            <>
+              <p className="muted">On. Your data is encrypted on this phone before it is sent. Keep this code: it is the only way to restore on another phone.</p>
+              <p className="code" aria-label="Sync code">{s.syncCode}</p>
+              <div className="row wrap">
+                <button onClick={() => run(sync(), 'Done.')}>Sync now</button>
+                <button onClick={() => navigator.clipboard?.writeText(s.syncCode!).then(() => setCloud('Code copied.'))}>Copy code</button>
+                <button className="danger" onClick={() => { leave(); setCloud('Online backup turned off. The online copy is kept.') }}>Turn off</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="muted">Keeps an encrypted copy online and updates it as you use the app.</p>
+              <button onClick={() => { update(st => { st.syncCode = newCode() }); run(sync(), 'Done.') }}>Turn on online backup</button>
+              <div className="row">
+                <input aria-label="Sync code from another phone" value={code} onChange={e => setCode(e.target.value)} placeholder="Code from another phone" />
+                <button disabled={code.trim().length < 20} onClick={() => run(join(code), 'Restored from the online backup.')}>Restore</button>
+              </div>
+            </>
+          )}
+          {cloud && <p role="status">{cloud}</p>}
+        </>
+      )}
+
+      <h2>Backup file</h2>
+      <p className="muted">Export a backup file from time to time, even with online backup on.</p>
       <div className="row wrap">
         <button onClick={() => exportFile(`stride-backup-${day}.json`, backupJson(), 'application/json')}>Export backup</button>
         <button onClick={() => file.current?.click()}>Restore from backup</button>
@@ -123,6 +174,7 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
         try { restore(await f.text()); setMsg('Backup restored.') } catch (err) { setMsg(err instanceof SyntaxError ? 'That file is not a Stride backup.' : (err as Error).message) }
       }} />
       {msg && <p role="status">{msg}</p>}
+      <p className="muted">Stride {VERSION} <button className="ghost" onClick={() => latest().then(r => setMsg(r ? `Version ${r.version} is ready on the Today screen.` : 'You have the latest version.')).catch(() => setMsg('Could not check for updates.'))}>Check for updates</button></p>
 
       {sheet === 'letter' && (
         <Sheet title="Letter to your future self" onClose={() => setSheet(null)}>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { uid } from './plan.ts'
 import { propose } from './Plan.tsx'
 import { money, today, update, useStore, type Wish } from './store.ts'
-import { Num, Seg } from './ui.tsx'
+import { Mic, Num, Seg } from './ui.tsx'
 
 const LISTS: [Wish['list'], string, string][] = [['buy', 'To buy', 'Standing desk'], ['do', 'To do', 'Run a half marathon'], ['meet', 'To meet', 'An old friend, a mentor'], ['go', 'To visit', 'Lisbon']]
 
@@ -43,6 +43,7 @@ export default function Bucket({ back }: { back: () => void }) {
       {msg && <p role="status" className="muted">{msg}</p>}
       <form className="row" onSubmit={e => { e.preventDefault(); add() }}>
         <input aria-label="New item" value={text} onChange={e => setText(e.target.value)} placeholder={LISTS.find(l => l[0] === list)![2]} />
+        <Mic onText={setText} />
         <button>Add</button>
       </form>
       {(list === 'buy' || list === 'go') && <Num label={`Cost (${s.currency}), optional`} value={cost} onChange={setCost} />}
