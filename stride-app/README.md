@@ -73,3 +73,5 @@ Not built
 3. Raise `version` in `package.json` and `versionCode` / `versionName` in `android/app/build.gradle`, then `npm run apk`.
 4. Upload the APK to the `stride-releases` storage bucket under a new file name and set `version` and `url`
    in the one row of the `stride_release` table. Phones show the update notice on their next launch.
+5. Replace `stride.apk` in the same bucket with the new build (an upload with the `x-upsert: true` header).
+   Obtainium watches that fixed link as a "Direct APK Link" source and offers the update when the file changes.
