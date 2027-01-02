@@ -170,3 +170,14 @@ button, input, select, textarea { min-height: 48px; }
 button.ghost { min-width: 44px; }
 button.card, button.ghost.left { text-wrap: wrap; }
 .seg button { min-height: 42px; }
+
+/* calmer Today, celebration */
+.glance { align-items: center; }
+.glance .with-ico { gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+details.more { display: flex; flex-direction: column; gap: 12px; }
+details.more > summary { min-height: 48px; display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; border: 1px dashed var(--line); border-radius: 12px; list-style: none; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more[open] > summary { margin-bottom: 12px; }
+details.more > * + * { margin-top: 12px; }
+.cheer { width: 200px; height: 200px; border-radius: 50%; object-fit: cover; align-self: center; border: 3px solid var(--accent); }
+.won { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px; font-variant-numeric: tabular-nums; }

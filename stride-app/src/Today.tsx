@@ -46,15 +46,9 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
         <button className="avatar" onClick={() => go('me')} aria-label="Profile"><img className={mood(s)} src={lookSrc(s.outfit)} alt="" /></button>
       </header>
 
-      <section className="stats">
-        <div className="card stat"><Ring value={dayScore(s.blocks, day)} max={100}><b>{dayScore(s.blocks, day)}</b></Ring><span>Day score</span></div>
-        <div className="card stat"><b className="big"><Ico name="streak" />{currentStreak(s)}</b><span>Day streak</span></div>
-        <div className="card stat"><b className="big"><Ico name="points" />{s.points}</b><span>Points</span></div>
-      </section>
-
-      <section className="card">
-        <div className="row between"><b className="with-ico"><Ico name="energy" size={22} />How is your energy?</b>{energy && <span className="muted">Plan adjusted</span>}</div>
-        <Seg label="Energy" value={energy ?? ('' as Energy)} options={[['low', 'Low'], ['ok', 'OK'], ['great', 'Great']]} onChange={pick} />
+      <section className="card row glance">
+        <Ring value={dayScore(s.blocks, day)} max={100}><b>{dayScore(s.blocks, day)}</b></Ring>
+        <div><b>Day score</b><p className="muted with-ico"><Ico name="streak" size={20} />{currentStreak(s)} day streak<Ico name="points" size={20} />{s.points} points</p></div>
       </section>
 
       {due.length > 0 && <button className="card notice" onClick={() => go('me')}>A letter from your past self is ready to open.</button>}
@@ -65,10 +59,10 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
           <h2>{goal.name}</h2>
           {goal.why && <p className="muted">“{goal.why}”</p>}
           <Bar value={pr.done} max={pr.total} />
-          <div className="row between">
+          <div>
             <span className="muted">{next ? `Next: ${next.day === day ? 'today' : toDate(next.day).toLocaleDateString(undefined, { weekday: 'short' })} ${fmtTime(next.start)}` : 'No session left this week'}</span>
-            <button className="primary" onClick={() => onFocus(next?.day === day ? next : undefined)}>Start focus</button>
           </div>
+          <button className="primary wide" onClick={() => onFocus(next?.day === day ? next : undefined)}>Start focus</button>
         </section>
       ) : (
         <button className="card notice" onClick={() => go('plan')}>Add your first goal to get a planned week.</button>
@@ -85,6 +79,12 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
       </div>
 
       {reviewDay && <button className="card notice" onClick={() => setSheet('review')}>Weekly review: look back, then plan {weekday(day) === 6 ? 'next' : 'this'} week.</button>}
+      <details className="more">
+      <summary>Energy, money, food and more</summary>
+      <section className="card">
+        <div className="row between"><b className="with-ico"><Ico name="energy" size={22} />How is your energy?</b>{energy && <span className="muted">Plan adjusted</span>}</div>
+        <Seg label="Energy" value={energy ?? ('' as Energy)} options={[['low', 'Low'], ['ok', 'OK'], ['great', 'Great']]} onChange={pick} />
+      </section>
       {seen.length > 0 && (
         <section className="card">
           <b>What I noticed</b>
@@ -108,6 +108,7 @@ export default function Today({ go, onFocus }: { go: (tab: string) => void; onFo
         <button onClick={() => setSheet('save')}>Put money aside</button>
         <button onClick={() => go('bucket')}>Bucket list</button>
       </div>
+      </details>
 
       {sheet === 'save' && <TxSheet start={{ type: 'save', potId: s.pots[0]?.id }} onClose={() => setSheet(null)} />}
       {sheet === 'close' && (

@@ -43,6 +43,7 @@ Planning
 
 Focus and character
 - Timer with pause, points, levels
+- A short celebration clip of your avatar, in the outfit you wear, when a session ends
 - Outfit in three slots (top, headwear, eyewear); some items are bought, some earned
 - Rooms unlocked by level; the avatar looks worn out after three idle days and sharp on a streak
 

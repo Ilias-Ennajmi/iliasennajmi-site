@@ -74,6 +74,20 @@ export function finish(t: Timer, minutes: number) {
   })
 }
 
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const t0 = performance.now()
+    let raf = requestAnimationFrame(function tick(now) {
+      const k = Math.min(1, (now - t0) / 900)
+      setN(Math.round(to * k))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [to])
+  return <b>+{n}</b>
+}
+
 export default function Focus({ preset, clearPreset, done, setDone }: { preset?: Block; clearPreset: () => void; done: number | null; setDone: (m: number | null) => void }) {
   const s = useStore()
   const [minutes, setMinutes] = useState(preset?.len ?? 25)
@@ -184,8 +198,10 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
       </ul>
 
       {done !== null && (
-        <Sheet title={`+${done * POINTS_PER_MIN} points`} onClose={() => setDone(null)}>
-          <p>{done} minutes done.</p>
+        <Sheet title="Session done" onClose={() => setDone(null)}>
+          {/* the clip starts and ends on the still, so the poster hides loading and a missing file */}
+          <video className="cheer" src={`./cheer/${lookSrc(s.outfit).split('/').pop()!.replace('.webp', '.mp4')}`} poster={lookSrc(s.outfit)} autoPlay muted playsInline />
+          <p className="won"><Ico name="points" /><CountUp to={done * POINTS_PER_MIN} /> points · {done} minutes</p>
           <Field label="What did you get done? (optional)"><textarea rows={3} autoFocus value={text} onChange={e => setText(e.target.value)} /></Field>
           <button className="primary" onClick={() => { const note = text.trim(); if (note) update(st => { const last = st.sessions[st.sessions.length - 1]; if (last) last.note = note }); setText(''); setDone(null) }}>Done</button>
         </Sheet>

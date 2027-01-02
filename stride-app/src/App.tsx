@@ -17,13 +17,13 @@ import { Field, Ico, Num, lookSrc } from './ui.tsx'
 function Welcome() {
   const s = useStore()
   const [p, setP] = useState<Profile>(s.profile)
-  const [goal, setGoal] = useState({ name: '', perWeek: 3, minutes: 30 })
+  const [goal, setGoal] = useState({ name: '' })
   const [code, setCode] = useState('')
   const [err, setErr] = useState('')
   const start = () => update(st => {
     st.profile = { ...p, name: p.name.trim() }
     if (goal.name.trim())
-      st.goals.push({ id: uid(), name: goal.name.trim(), category: 'Other', why: '', perWeek: goal.perWeek, minutes: goal.minutes, weeks: 12, priority: 1, created: today(), stages: defaultStages(12) })
+      st.goals.push({ id: uid(), name: goal.name.trim(), category: 'Other', why: '', perWeek: 3, minutes: 30, weeks: 12, priority: 1, created: today(), stages: defaultStages(12) })
     st.blocks = propose(st, today()).blocks
     st.onboarded = true
   })
@@ -33,12 +33,9 @@ function Welcome() {
       <h1>Stride</h1>
       <p className="muted">Tell it your week and one goal. It plans the sessions around your life.</p>
       <Field label="Your name"><input value={p.name} onChange={e => setP({ ...p, name: e.target.value })} /></Field>
-      <ProfileForm p={p} set={patch => setP({ ...p, ...patch })} />
+      <ProfileForm brief p={p} set={patch => setP({ ...p, ...patch })} />
       <Field label="First goal (you can add more later)"><input value={goal.name} onChange={e => setGoal({ ...goal, name: e.target.value })} placeholder="Run 10 km" /></Field>
-      <div className="row">
-        <Num label="Sessions a week" value={goal.perWeek} min={1} onChange={perWeek => setGoal({ ...goal, perWeek: Math.min(14, perWeek) })} />
-        <Num label="Minutes each" value={goal.minutes} min={5} step={5} onChange={minutes => setGoal({ ...goal, minutes })} />
-      </div>
+      <p className="muted">Starts at 3 sessions of 30 minutes a week. Change it any time in Plan.</p>
       <button className="primary wide" onClick={start}>Plan my week</button>
       {cloudReady && (
         <>

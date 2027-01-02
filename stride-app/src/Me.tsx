@@ -11,7 +11,7 @@ import {
 import { useEffect } from 'react'
 import { Field, Ico, Num, Seg, Sheet, Time, lookSrc } from './ui.tsx'
 
-export function ProfileForm({ p, set }: { p: Profile; set: (patch: Partial<Profile>) => void }) {
+export function ProfileForm({ p, set, brief }: { p: Profile; set: (patch: Partial<Profile>) => void; brief?: boolean }) {
   return (
     <>
       <Seg label="Week type" value={p.weekType} options={[['9-5', '9 to 5'], ['shifts', 'Shifts'], ['student', 'Student']]} onChange={weekType => set({ weekType })} />
@@ -31,11 +31,11 @@ export function ProfileForm({ p, set }: { p: Profile; set: (patch: Partial<Profi
           <Time label={p.weekType === 'student' ? 'Classes end' : 'Work ends'} value={p.workEnd} onChange={workEnd => set({ workEnd })} />
         </div>
       )}
-      <div className="row">
+      {!brief && <div className="row">
         <Time label="Wake up" value={p.wake} onChange={wake => set({ wake })} />
         <Time label="Wind down" value={p.sleep} onChange={sleep => set({ sleep })} />
         <Num label="Travel buffer min" value={p.buffer} step={5} onChange={buffer => set({ buffer })} />
-      </div>
+      </div>}
     </>
   )
 }
