@@ -29,6 +29,7 @@ const paths = {
   phone: '<rect x="7" y="3" width="10" height="18"/><path d="M11 17.5h2"/>',
   chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/>',
   calendar: '<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
   book: '<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
 };
 const url = (d: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`)}")`;
@@ -72,10 +73,11 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
     <!-- Pinned to the bottom of the screen: the one action that must always be in reach. -->
     <a href="/card.vcf" id="card-save" class="charge pill-cta ic vc-save" style={`background:var(--ember);border-color:var(--ember);color:var(--coal);${ic('save')}`} data-xray="Isolation effect: the only red thing here">Save contact</a>
 
-    <div class="vc-links" style={`--ic-mail:${url(paths.mail)};--ic-linkedin:${url(paths.briefcase)};--ic-instagram:${url(paths.camera)};--ic-threads:${url(paths.bubble)};--ic-substack:${url(paths.page)};--ic-phone:${url(paths.phone)};--ic-chat:${url(paths.chat)};`}>
+    <div class="vc-links" style={`--ic-mail:${url(paths.mail)};--ic-linkedin:${url(paths.briefcase)};--ic-instagram:${url(paths.camera)};--ic-substack:${url(paths.page)};--ic-phone:${url(paths.phone)};--ic-chat:${url(paths.chat)};--ic-globe:${url(paths.globe)};`}>
       {SITE.phone && <a href={`tel:${SITE.phone}`} class="charge contact-link contact-ember">Call</a>}
       {SITE.phone && <a href={`https://wa.me/${SITE.phone.replace(/\D/g, '')}`} class="charge contact-link contact-ember" target="_blank" rel="noopener noreferrer">WhatsApp</a>}
       <ContactLinks />
+      <a href="/" class="charge contact-link contact-ember">Website</a>
     </div>
 
     {SITE.booking && <a href={SITE.booking} target="_blank" rel="noopener noreferrer" class="charge pill-cta ic" style={`color:var(--ash);${ic('calendar')}`}>Book a call</a>}
@@ -124,14 +126,13 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
 
     <button type="button" class="xr-toggle card-small" style="background:none;cursor:pointer;">See this card's tricks</button>
 
-    <a href="/" class="card-small">The site</a>
   </section>
 </main>
 </BaseLayout>
 
 <style>
   .card-page { min-height: 78svh; display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(1.4rem, 3.5vh, 2.2rem); padding: clamp(2rem, 6vh, 4rem) clamp(22px, 6vw, 64px) 7.5rem; }
-  /* The card is an app screen, not a site page: no site header, footer or tab bar. "The site" is the way out. */
+  /* The card is an app screen, not a site page: no site header, footer or tab bar. The Website tile is the way out. */
   :global(body:has(.card-page) :is(#sn-bar, #tb, footer)) { display: none !important; }
   :global(body:has(.card-page) .xr-chip) { bottom: 92px; }
   /* `translate`, not `transform`: .pill-cta:active scales with transform and would knock it off centre. */
@@ -184,7 +185,9 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
   .vc-links :global(a[href^="mailto"]) { --ic: var(--ic-mail); }
   .vc-links :global(a[href*="linkedin"]) { --ic: var(--ic-linkedin); }
   .vc-links :global(a[href*="instagram"]) { --ic: var(--ic-instagram); }
-  .vc-links :global(a[href*="threads"]) { --ic: var(--ic-threads); }
+  /* The card shows the website in place of Threads; ContactLinks is shared with other pages, so it is hidden here. */
+  .vc-links :global(a[href*="threads"]) { display: none; }
+  .vc-links :global(a[href="/"]) { --ic: var(--ic-globe); }
   .vc-links :global(a[href*="substack"]) { --ic: var(--ic-substack); }
   .vc-links :global(a[href^="tel"]) { --ic: var(--ic-phone); }
   .vc-links :global(a[href*="wa.me"]) { --ic: var(--ic-chat); }
