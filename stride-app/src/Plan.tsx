@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import {
-  addDays, buildWeek, busyFor, dayName, defaultStages, fmtTime, goalProgress, uid, weekDays, weekStart,
+  addDays, buildWeek, busyFor, capacity, dayName, defaultStages, fmtTime, goalProgress, uid, weekDays, weekStart,
   type Block, type Goal, type Rebuilt,
 } from './plan.ts'
-import { nowMin, today, update, useStore, type State } from './store.ts'
+import { GOAL_COLORS, money, nowMin, potSaved, today, update, useStore, type State } from './store.ts'
 import { Bar, Field, Num, Seg, Sheet, Time } from './ui.tsx'
 
 export const GOAL_CATS = ['Learning', 'Fitness', 'Career', 'Money', 'Health', 'Creative', 'Other']
@@ -27,15 +27,16 @@ export function Preview({ plan, title, onClose }: { plan: Rebuilt; title: string
 }
 
 export function BlockRow({ b, onOpen }: { b: Block; onOpen: () => void }) {
+  const color = useStore().goals.find(g => g.id === b.goalId)?.color
   return (
-    <li className={`block ${b.kind}${b.done ? ' done' : ''}`}>
+    <li className={`block ${b.kind}${b.done ? ' done' : ''}`} style={color ? { borderLeftColor: color } : undefined}>
       {b.kind !== 'busy' && (
         <input type="checkbox" checked={!!b.done} aria-label={`${b.title} done`}
           onChange={() => update(s => { const x = s.blocks.find(x => x.id === b.id); if (x) x.done = !x.done })} />
       )}
       <button className="block-main" onClick={onOpen}>
         <b>{b.title}</b>
-        <span>{fmtTime(b.start)} · {b.len} min{b.orig ? ' · light version' : ''}{b.bonus ? ' · optional' : ''}</span>
+        <span>{fmtTime(b.start)} · {b.len} min{b.floor ? ' · minimum done' : b.orig ? ' · light version' : ''}{b.bonus ? ' · optional' : ''}</span>
       </button>
     </li>
   )
@@ -46,6 +47,10 @@ export function BlockSheet({ id, day = today(), onClose, onFocus }: { id: string
   const existing = s.blocks.find(b => b.id === id)
   const [b, setB] = useState<Block>(existing ?? { id: uid(), day: day < today() ? today() : day, start: Math.ceil((nowMin() + 30) / 15) * 15 % 1440, len: id === 'busy' ? 120 : 30, title: '', kind: id === 'busy' ? 'busy' : 'task' })
   const [plan, setPlan] = useState<Rebuilt | null>(null)
+  const [skipping, setSkipping] = useState(false)
+  const g = s.goals.find(x => x.id === b.goalId)
+  const remove = () => { update(st => { st.blocks = st.blocks.filter(x => x.id !== b.id) }); onClose() }
+  const minimum = () => { update(st => { const x = st.blocks.find(x => x.id === b.id); if (x) Object.assign(x, { done: true, floor: true }) }); onClose() }
   const days = weekDays(b.day).filter(d => d >= today() || d === b.day)
   const set = (patch: Partial<Block>) => setB({ ...b, ...patch })
   const save = () => {
@@ -56,6 +61,17 @@ export function BlockSheet({ id, day = today(), onClose, onFocus }: { id: string
     else { update(st => { st.blocks = next.blocks }); onClose() }
   }
   if (plan) return <Preview plan={plan} title="This moves your week" onClose={() => { setPlan(null); onClose() }} />
+  // Skipping a session: show why the goal matters and offer the minimum version first.
+  if (skipping && g) return (
+    <Sheet title="Skip this one?" onClose={() => setSkipping(false)}>
+      {g.why && <p>You wrote: “{g.why}”</p>}
+      <p className="muted">The minimum still counts and keeps your streak: {g.floor?.trim() || `2 minutes of ${g.name}`}.</p>
+      <div className="row">
+        <button className="danger" onClick={remove}>Skip it</button>
+        <button className="primary" onClick={minimum}>I did the minimum</button>
+      </div>
+    </Sheet>
+  )
   return (
     <Sheet title={existing ? 'Edit' : b.kind === 'busy' ? 'Something came up' : 'New task'} onClose={onClose}>
       {b.kind !== 'goal' && <Field label={b.kind === 'busy' ? 'What is it?' : 'Task'}><input autoFocus value={b.title} onChange={e => set({ title: e.target.value })} placeholder={b.kind === 'busy' ? 'Dentist, overtime…' : 'Call the bank'} /></Field>}
@@ -70,7 +86,7 @@ export function BlockSheet({ id, day = today(), onClose, onFocus }: { id: string
         <Num label="Minutes" value={b.len} min={5} step={5} onChange={len => set({ len })} />
       </div>
       <div className="row">
-        {existing && <button className="danger" onClick={() => { update(st => { st.blocks = st.blocks.filter(x => x.id !== b.id) }); onClose() }}>Delete</button>}
+        {existing && <button className="danger" onClick={existing.kind === 'goal' && !existing.done ? () => setSkipping(true) : remove}>{existing.kind === 'goal' && !existing.done ? 'Skip' : 'Delete'}</button>}
         {existing?.kind === 'goal' && onFocus && !existing.done && <button onClick={() => onFocus(existing)}>Start focus</button>}
         <button className="primary" onClick={save}>Save</button>
       </div>
@@ -106,6 +122,11 @@ export function GoalSheet({ id, onClose }: { id: string | 'new'; onClose: () => 
         <Num label="Length in weeks" value={g.weeks} min={1} onChange={weeks => set({ weeks, stages: defaultStages(weeks) })} />
         <Num label="Priority (1 is first)" value={g.priority} min={1} onChange={priority => set({ priority })} />
       </div>
+      <Field label="Minimum version for a bad day"><input value={g.floor ?? ''} onChange={e => set({ floor: e.target.value })} placeholder="One page, one set, two minutes" /></Field>
+      <Field label="Easier swap on low-energy days"><input value={g.easy ?? ''} onChange={e => set({ easy: e.target.value })} placeholder="Spanish podcast" /></Field>
+      <div className="swatches" role="group" aria-label="Colour">
+        {GOAL_COLORS.map(c => <button key={c} aria-label={`Colour ${c}`} aria-pressed={(g.color ?? GOAL_COLORS[0]) === c} style={{ background: c }} onClick={() => set({ color: c })} />)}
+      </div>
       <h3>Road map</h3>
       <ol className="stages">
         {g.stages.map((st, i) => {
@@ -133,6 +154,7 @@ export function GoalCard({ g, onOpen }: { g: Goal; onOpen: () => void }) {
   const s = useStore()
   const pr = goalProgress(g, s.blocks, today())
   const stage = g.stages.find(x => !x.done)
+  const pot = s.pots.find(p => p.goalId === g.id)
   return (
     <button className="card goal" onClick={onOpen}>
       <div className="row between"><b>{g.name}</b><span className="muted">week {pr.week} of {g.weeks}</span></div>
@@ -141,6 +163,9 @@ export function GoalCard({ g, onOpen }: { g: Goal; onOpen: () => void }) {
         <span>{stage ? `Stage ${g.stages.indexOf(stage) + 1}: ${stage.title}` : 'All stages done'}</span>
         <span className={pr.behind ? 'warn' : ''}>{pr.behind ? `${pr.behind} behind` : `${pr.done}/${pr.total}`}</span>
       </div>
+      {!!pr.lateWeeks && <span className="warn">At this pace you finish {pr.lateWeeks > 26 ? 'more than six months' : `${pr.lateWeeks} week${pr.lateWeeks > 1 ? 's' : ''}`} late. Add a session or extend the goal.</span>}
+      {pr.lateWeeks === null && <span className="warn">No session done yet, so there is no finish date.</span>}
+      {pot && <span className="muted">{pot.name}: {money(potSaved(s, pot.id), s.currency)} of {money(pot.target, s.currency)} funded</span>}
     </button>
   )
 }
@@ -156,6 +181,8 @@ export default function Plan({ onFocus }: { onFocus: (b: Block) => void }) {
   const days = weekDays(day)
   const blocks = s.blocks.filter(b => b.day === day).sort((a, b) => a.start - b.start)
   const meals = s.meals[day] ?? ['', '', '']
+  const cap = capacity(s.profile, s.goals, s.blocks, day, today(), nowMin())
+  const hrs = (m: number) => `${Math.round(m / 6) / 10} h`
 
   return (
     <main>
@@ -178,6 +205,7 @@ export default function Plan({ onFocus }: { onFocus: (b: Block) => void }) {
             {blocks.map(b => <BlockRow key={b.id} b={b} onOpen={() => setOpen(b.id)} />)}
             {blocks.length === 0 && <li className="muted empty">Nothing planned for this day.</li>}
           </ul>
+          {cap.over && day >= today() && <p className="card warn">This week has {hrs(cap.free)} free and {hrs(cap.needed)} of sessions left to do. Lower a goal’s sessions or something will not fit.</p>}
           <div className="row wrap">
             <button onClick={() => setOpen('new')}>+ Task</button>
             <button onClick={() => setOpen('busy')}>Something came up</button>

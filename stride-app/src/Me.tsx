@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { DAY_NAMES, addDays, toDate, uid, weekStart, type Profile, type Shift } from './plan.ts'
+import { insights } from './insights.ts'
 import { propose } from './Plan.tsx'
 import {
-  REPAIR_COST, activeDays, backupJson, currentStreak, exportFile, level, money, recap, resetAll, restore, today, update, useStore,
+  ACCENTS, REPAIR_COST, activeDays, backupJson, currentStreak, exportFile, level, money, recap, resetAll, restore, today, update, useStore,
 } from './store.ts'
 import { Field, Num, Seg, Sheet, Time, lookSrc } from './ui.tsx'
 
@@ -35,7 +36,7 @@ export function ProfileForm({ p, set }: { p: Profile; set: (patch: Partial<Profi
   )
 }
 
-export default function Me({ back }: { back: () => void }) {
+export default function Me({ back, go }: { back: () => void; go: (tab: string) => void }) {
   const s = useStore()
   const day = today()
   const file = useRef<HTMLInputElement>(null)
@@ -45,6 +46,9 @@ export default function Me({ back }: { back: () => void }) {
   const [range, setRange] = useState<'Week' | 'Month' | 'Year'>('Week')
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
+  const [thisWeek, setThisWeek] = useState(false)
+  const ws = weekStart(today())
+  const seen = insights(s, today())
 
   const from = range === 'Week' ? weekStart(day) : range === 'Month' ? `${day.slice(0, 7)}-01` : `${day.slice(0, 4)}-01-01`
   const r = recap(s, from, day)
@@ -79,6 +83,11 @@ export default function Me({ back }: { back: () => void }) {
         <div className="card stat"><b>{r.weightChange === null ? '–' : `${r.weightChange > 0 ? '+' : ''}${r.weightChange} kg`}</b><span>Weight</span></div>
       </section>
 
+      {seen.length > 0 && <ul className="plain">{seen.map(x => <li key={x}>{x}</li>)}</ul>}
+
+      <h2>Bucket list</h2>
+      <button onClick={() => go('bucket')}>{s.bucket.filter(w => !w.done).length} open · to buy, do, meet and visit</button>
+
       <h2>Letters to your future self</h2>
       <ul className="plain">
         {s.letters.map(l => (
@@ -93,6 +102,11 @@ export default function Me({ back }: { back: () => void }) {
 
       <h2>Your week</h2>
       <button onClick={() => setSheet('week')}>Week type and hours</button>
+      <h2>Look</h2>
+      <Seg label="Theme" value={s.theme} options={[['dark', 'Night'], ['light', 'Day'], ['auto', 'Follow phone']]} onChange={theme => update(st => { st.theme = theme })} />
+      <div className="swatches" role="group" aria-label="Accent colour">
+        {ACCENTS.map(c => <button key={c} aria-label={`Accent ${c}`} aria-pressed={s.accent === c} style={{ background: c }} onClick={() => update(st => { st.accent = c })} />)}
+      </div>
       <Field label="Currency symbol"><input value={s.currency} maxLength={3} onChange={e => update(st => { st.currency = e.target.value })} /></Field>
 
       <h2>Backup</h2>
@@ -120,7 +134,13 @@ export default function Me({ back }: { back: () => void }) {
       {opened && <Sheet title={`From ${toDate(opened.written).toLocaleDateString()}`} onClose={() => setRead(null)}><p className="letter">{opened.text}</p></Sheet>}
       {sheet === 'week' && (
         <Sheet title="Your week" onClose={() => setSheet(null)}>
-          <ProfileForm p={s.profile} set={patch => update(st => { Object.assign(st.profile, patch) })} />
+          {s.profile.weekType === 'shifts' && <Seg label="Applies to" value={thisWeek ? 'week' : 'all'} options={[['all', 'Every week'], ['week', 'This week only']]} onChange={v => setThisWeek(v === 'week')} />}
+          <ProfileForm
+            p={thisWeek ? { ...s.profile, shifts: s.profile.shiftWeeks?.[ws] ?? s.profile.shifts } : s.profile}
+            set={patch => update(st => {
+              if (thisWeek && patch.shifts) st.profile.shiftWeeks = { ...st.profile.shiftWeeks, [ws]: patch.shifts }
+              else Object.assign(st.profile, patch)
+            })} />
           <button className="primary" onClick={() => { update(st => { st.blocks = propose(st, today()).blocks }); setSheet(null) }}>Save and re-plan this week</button>
         </Sheet>
       )}

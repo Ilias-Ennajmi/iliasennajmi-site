@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { defaultStages, uid, type Block, type Profile } from './plan.ts'
+import { Capacitor } from '@capacitor/core'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { defaultStages, toDate, uid, type Block, type Profile } from './plan.ts'
+import Bucket from './Bucket.tsx'
 import { getState, postBills, today, update, useStore } from './store.ts'
 import Today from './Today.tsx'
 import Plan, { propose } from './Plan.tsx'
@@ -66,6 +69,33 @@ export default function App() {
     return () => clearInterval(id)
   }, [])
 
+  // Day or night theme and the chosen accent colour.
+  useEffect(() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      document.documentElement.dataset.theme = s.theme === 'auto' ? (dark.matches ? 'dark' : 'light') : s.theme
+      document.documentElement.style.setProperty('--accent', s.accent)
+    }
+    apply()
+    dark.addEventListener('change', apply)
+    return () => dark.removeEventListener('change', apply)
+  }, [s.theme, s.accent])
+
+  // A reminder ten minutes before each planned session, rebuilt whenever the plan changes (Android app only).
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    const ids = Array.from({ length: 30 }, (_, i) => ({ id: 100 + i }))
+    const soon = s.blocks
+      .filter(b => b.kind === 'goal' && !b.done)
+      .map(b => ({ b, at: new Date(toDate(b.day).setHours(0, b.start - 10, 0, 0)) }))
+      .filter(x => x.at.getTime() > Date.now())
+      .sort((x, y) => x.at.getTime() - y.at.getTime())
+      .slice(0, ids.length)
+    LocalNotifications.cancel({ notifications: ids })
+      .then(() => soon.length ? LocalNotifications.schedule({ notifications: soon.map((x, i) => ({ id: 100 + i, title: `${x.b.title} in 10 minutes`, body: `${x.b.len} min planned. Open Stride to start.`, schedule: { at: x.at, allowWhileIdle: true } })) }) : undefined)
+      .catch(() => {}) // no permission yet: the focus timer asks for it
+  }, [s.blocks])
+
   if (!s.onboarded) return <Welcome />
   const focus = (b?: Block) => { setPreset(b); setTab('focus') }
   return (
@@ -75,7 +105,8 @@ export default function App() {
       {tab === 'focus' && <Focus key={preset?.id} preset={preset} clearPreset={() => setPreset(undefined)} done={done} setDone={setDone} />}
       {tab === 'money' && <Money />}
       {tab === 'food' && <Food />}
-      {tab === 'me' && <Me back={() => setTab('today')} />}
+      {tab === 'me' && <Me back={() => setTab('today')} go={setTab} />}
+      {tab === 'bucket' && <Bucket back={() => setTab('today')} />}
       <nav className="tabs" aria-label="Sections">
         {TABS.map(([id, label]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>

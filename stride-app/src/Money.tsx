@@ -3,7 +3,7 @@ import { uid } from './plan.ts'
 import { CATS, exportFile, money, moneyCsv, monthMoney, potSaved, today, update, useStore, type Bill, type Pot, type Tx } from './store.ts'
 import { Bar, Field, Num, Seg, Sheet } from './ui.tsx'
 
-function TxSheet({ start, onClose }: { start: Partial<Tx>; onClose: () => void }) {
+export function TxSheet({ start, onClose }: { start: Partial<Tx>; onClose: () => void }) {
   const s = useStore()
   const [t, setT] = useState<Tx>({ id: uid(), day: today(), amount: 0, type: 'out', cat: 'Food', note: '', ...start })
   const set = (patch: Partial<Tx>) => setT({ ...t, ...patch })

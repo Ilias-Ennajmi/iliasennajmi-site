@@ -14,6 +14,8 @@ export type Block = {
   orig?: number // length before a low-energy cut
   deferredFrom?: string // day a low-energy day pushed this task from
   bonus?: boolean // added by a great-energy day
+  floor?: boolean // done as the goal's minimum version
+  origTitle?: string // title before a low-energy swap to the easier activity
 }
 export type Stage = { title: string; weeks: number; done?: boolean }
 export type Goal = {
@@ -28,6 +30,9 @@ export type Goal = {
   created: string
   stages: Stage[]
   archived?: boolean
+  color?: string
+  floor?: string // the two-minute version that still counts on a bad day
+  easy?: string // easier activity to swap in on a low-energy day
 }
 export type Profile = {
   name: string
@@ -35,6 +40,7 @@ export type Profile = {
   workStart: number
   workEnd: number
   shifts: Shift[] // Mon..Sun, used when weekType is 'shifts'
+  shiftWeeks?: Record<string, Shift[]> // a different pattern for one week, keyed by its Monday
   wake: number
   sleep: number
   buffer: number // travel or wind-down minutes around work
@@ -66,10 +72,11 @@ export function busyFor(p: Profile, day: string): [number, number][] {
   const wd = weekday(day)
   if (p.weekType !== 'shifts') return wd < 5 ? [[p.workStart, p.workEnd]] : []
   const out: [number, number][] = []
-  const today = p.shifts[wd]
+  const shiftOn = (d: string) => (p.shiftWeeks?.[weekStart(d)] ?? p.shifts)[weekday(d)]
+  const today = shiftOn(day)
   if (today !== 'off') out.push(SHIFT_HOURS[today])
   // A night shift runs into the next morning; keep that morning clear for sleep.
-  if (p.shifts[(wd + 6) % 7] === 'night') out.push([0, 840])
+  if (shiftOn(addDays(day, -1)) === 'night') out.push([0, 840])
   return out
 }
 
@@ -89,13 +96,13 @@ export function freeWindows(p: Profile, day: string, blocks: Block[], notBefore 
   return out.filter(([s, e]) => e > s)
 }
 
-function findSlot(p: Profile, day: string, blocks: Block[], len: number, notBefore: number): number | null {
+function findSlot(p: Profile, day: string, blocks: Block[], len: number, notBefore: number, learned?: number): number | null {
   const wins = freeWindows(p, day, blocks, notBefore)
   const busy = busyFor(p, day)
   // After work on a working day, mid-morning on a free one.
   const prefer = busy.length ? Math.max(...busy.map(b => b[1])) + p.buffer : 600
   const round = (m: number) => Math.ceil(m / 15) * 15
-  for (const from of [prefer, 0])
+  for (const from of [...(learned === undefined ? [] : [learned]), prefer, 0])
     for (const [s, e] of wins) {
       const start = round(Math.max(s, from))
       if (start + len <= e) return start
@@ -136,6 +143,9 @@ export function buildWeek(
   const unplaced: string[] = []
   for (const g of [...goals].filter(g => !g.archived).sort((a, b) => a.priority - b.priority)) {
     const have = blocks.filter(b => inWeek(b) && b.goalId === g.id).length
+    // Once three sessions are done, aim for the time of day they actually happen.
+    const doneAt = all.filter(b => b.goalId === g.id && b.done && !b.floor).map(b => b.start).sort((a, b) => a - b)
+    const learned = doneAt.length >= 3 ? doneAt[Math.floor(doneAt.length / 2)] : undefined
     for (let n = have; n < g.perWeek; n++) {
       const load = (d: string) => blocks.filter(b => b.day === d).reduce((s, b) => s + b.len, 0)
       const hasGoal = (d: string) => blocks.some(b => b.day === d && b.goalId === g.id)
@@ -144,7 +154,7 @@ export function buildWeek(
       let placed = false
       for (const d of order) {
         if (hasGoal(d)) break
-        const start = findSlot(p, d, blocks, g.minutes, d === today ? nowMin + 15 : 0)
+        const start = findSlot(p, d, blocks, g.minutes, d === today ? nowMin + 15 : 0, learned)
         if (start === null) continue
         const b: Block = { id: uid(), day: d, start, len: g.minutes, title: g.name, kind: 'goal', goalId: g.id }
         blocks.push(b)
@@ -173,12 +183,12 @@ export function buildWeek(
 }
 
 /** Undo any earlier energy change on a day, then apply the new one. Returns the new blocks and what changed. */
-export function applyEnergy(p: Profile, all: Block[], day: string, energy: Energy): { blocks: Block[]; notes: string[] } {
+export function applyEnergy(p: Profile, all: Block[], day: string, energy: Energy, goals: Goal[] = []): { blocks: Block[]; notes: string[] } {
   const next = addDays(day, 1)
   let blocks = all
     .filter(b => !(b.day === day && b.bonus && !b.done))
     .map(b => {
-      if (b.day === day && b.orig) return { ...b, len: b.orig, orig: undefined }
+      if (b.day === day && b.orig) return { ...b, len: b.orig, orig: undefined, title: b.origTitle ?? b.title, origTitle: undefined }
       if (b.deferredFrom === day && !b.done) return { ...b, day, deferredFrom: undefined }
       return b
     })
@@ -187,8 +197,9 @@ export function applyEnergy(p: Profile, all: Block[], day: string, energy: Energ
     blocks = blocks.map(b => {
       if (b.day !== day || b.done) return b
       if (b.kind === 'goal' && b.len > 10) {
-        notes.push(`${b.title}: ${b.len} min → 10 min light version`)
-        return { ...b, orig: b.len, len: 10 }
+        const easy = goals.find(g => g.id === b.goalId)?.easy?.trim()
+        notes.push(easy ? `${b.title} ${b.len} min → ${easy} 10 min` : `${b.title}: ${b.len} min → 10 min light version`)
+        return { ...b, orig: b.len, len: 10, ...(easy ? { origTitle: b.title, title: easy } : {}) }
       }
       if (b.kind === 'task') {
         notes.push(`${b.title}: moved to ${dayName(next)}`)
@@ -237,7 +248,21 @@ export function goalProgress(g: Goal, all: Block[], today: string) {
   const total = g.perWeek * g.weeks
   const elapsedWeeks = Math.min(g.weeks, Math.max(0, (toDate(today).getTime() - toDate(g.created).getTime()) / 6048e5))
   const expected = Math.floor(elapsedWeeks * g.perWeek)
-  return { done, total, expected, behind: Math.max(0, expected - done), week: Math.min(g.weeks, Math.floor(elapsedWeeks) + 1) }
+  // After a full week, project the finish from the real pace instead of the planned one.
+  const pace = elapsedWeeks >= 1 ? done / elapsedWeeks : g.perWeek
+  const lateWeeks = done >= total ? 0 : pace > 0 ? Math.max(0, Math.ceil((total - done) / pace - (g.weeks - elapsedWeeks))) : null
+  return { done, total, expected, behind: Math.max(0, expected - done), week: Math.min(g.weeks, Math.floor(elapsedWeeks) + 1), lateWeeks }
+}
+
+/** Free minutes left this week against the minutes of sessions still to do. */
+export function capacity(p: Profile, goals: Goal[], all: Block[], day: string, today: string, nowMin: number) {
+  const days = weekDays(day).filter(d => d >= today)
+  const fixed = all.filter(b => !(b.kind === 'goal' && !b.done))
+  const free = days.reduce((n, d) => n + freeWindows(p, d, fixed, d === today ? nowMin : 0).reduce((m, [s, e]) => m + e - s, 0), 0)
+  const ws = weekStart(day)
+  const needed = goals.filter(g => !g.archived).reduce((n, g) =>
+    n + Math.max(0, g.perWeek - all.filter(b => b.goalId === g.id && b.done && b.day >= ws && b.day <= addDays(ws, 6)).length) * g.minutes, 0)
+  return { free, needed, over: needed > free }
 }
 
 /** Mifflin-St Jeor daily calories, adjusted for activity and the aim. */

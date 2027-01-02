@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { uid, type Block } from './plan.ts'
 import { LOOKS, POINTS_PER_MIN, level, nowMin, today, update, useStore, type Timer } from './store.ts'
-import { Field, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
+import { Bar, Field, Ring, Seg, Sheet, lookSrc } from './ui.tsx'
 
 const PRESETS = [25, 30, 50, 90]
 const NOTE_ID = 1
@@ -99,6 +99,10 @@ export default function Focus({ preset, clearPreset, done, setDone }: { preset?:
           <button className="primary wide" onClick={start}>Start {minutes} min · +{minutes * POINTS_PER_MIN} points</button>
         </>
       )}
+
+      <h2>Level {level(s)}</h2>
+      <Bar value={total % 120} max={120} />
+      <p className="muted">{120 - (total % 120)} focus minutes to level {level(s) + 1}</p>
 
       <h2>Wardrobe</h2>
       <div className="looks">

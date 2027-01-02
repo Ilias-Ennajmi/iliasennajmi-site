@@ -10,6 +10,7 @@ export type Bill = { id: string; name: string; amount: number; cat: string; dom:
 export type Food = { id: string; day: string; meal: string; name: string; kcal: number; p: number; c: number; f: number }
 export type Session = { id: string; day: string; minutes: number; goalId?: string; note?: string }
 export type Letter = { id: string; written: string; openOn: string; text: string; opened?: boolean }
+export type Wish = { id: string; list: 'buy' | 'do' | 'meet' | 'go'; text: string; cost?: number; done?: boolean }
 export type Timer = { end: number; minutes: number; goalId?: string; blockId?: string }
 
 export type State = {
@@ -37,6 +38,10 @@ export type State = {
   meals: Record<string, string[]>
   shopping: { id: string; text: string; done?: boolean }[]
   letters: Letter[]
+  theme: 'dark' | 'light' | 'auto'
+  accent: string
+  bucket: Wish[]
+  shutdown: Record<string, string> // the note written when closing each day
 }
 
 export const CATS = ['Food', 'Transport', 'Shopping', 'Bills', 'Fun', 'Other']
@@ -51,6 +56,8 @@ export const LOOKS: { id: string; name: string; cost: number }[] = [
   { id: 'shell', name: 'Shell', cost: 2800 },
   { id: 'suit', name: 'Tailored', cost: 4000 },
 ]
+export const ACCENTS = ['#c8e35b', '#f5a04a', '#7cc4f5', '#f58fb0', '#e5d3a4']
+export const GOAL_COLORS = ['#c8e35b', '#f5a04a', '#7cc4f5', '#f58fb0', '#b69cf5', '#5fd3b0']
 export const POINTS_PER_MIN = 4 // 120 for a 30 minute session
 export const REPAIR_COST = 200
 
@@ -61,6 +68,7 @@ const blank = (): State => ({
   goals: [], blocks: [], energy: {}, sessions: [], points: 0, look: 'base', looks: ['base'], repaired: [],
   tx: [], pots: [], bills: [], budgets: {}, currency: '€',
   food: [], kcalTarget: 2200, water: {}, weight: [], meals: {}, shopping: [], letters: [],
+  theme: 'dark', accent: ACCENTS[0], bucket: [], shutdown: {},
 })
 
 function load(): State {

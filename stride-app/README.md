@@ -31,36 +31,33 @@ from the profile screen before installing a build made on another machine.
 - `src/*.tsx` – one file per screen.
 - `public/looks/` – the avatar looks.
 
-## Planned for v2
+## v2
 
-Daily use
-- Reminder notification before each planned session
-- Read the phone calendar so existing events block time
+Built and checked in a browser
+- Insights from your own history ("What I noticed"): best time of day, strongest weekday, eating against day score, spending on low-energy days
+- Capacity warning when the week cannot hold the sessions planned, and a projected finish date from the real pace
+- A minimum version per goal that still counts on a bad day; skipping a session shows why the goal matters first
+- Low-energy days swap a session for the goal's easier activity
+- Close the day: open tasks move to tomorrow, missed sessions are re-planned, one line of notes
+- Weekly review on Sunday and Monday, then plan the week
+- Sessions are planned at the time of day they usually get done
+- A different shift pattern for one week
+- Bucket list: to buy, to do, to meet, to visit; save for an item or put it in the plan
+- Day and night themes, accent colour, a colour per goal
+- Put money aside from Today; a goal shows the pot linked to it
+- Level progress bar
+
+Built, only testable on a phone
+- Reminder ten minutes before each planned session
+
+Still to do
+- A fixed signing key, then update from inside the app (needs somewhere to host the builds)
+- Backup and sync with Google Drive (needs a Google sign-in client for the app)
+- Outfit in separate slots that combine, a room to furnish, an avatar that reflects how the week is going
+- Looks earned by milestones
 - Drag a block to reschedule it
-- A different shift pattern for each week
-- A colour per goal and task
-- Low-energy days swap a session for an easier activity set on the goal, not only a shorter one
-- Put money aside straight from the Today screen
-- Weekly review screen on Sunday: the week's recap, then plan the next one
-- Learn the times sessions actually get done and prefer them when planning
-
-Character
-- Outfit in separate slots (top, headwear, eyewear, extras) that combine
-- A room to furnish, with more rooms to unlock
-- Progress bar to the next level, with looks that unlock by level
-
-Android
-- Home-screen widgets: today's plan and the focus timer
-- Timer notification with pause and stop buttons
-- Do Not Disturb while a session runs
-- Health Connect for weight and steps
-- Voice entry for tasks and logs
-
-Data
-- A fixed signing key so updates install over the old version without losing data
-- Automatic backup to a folder on the phone or to Google Drive
+- Read the phone calendar so existing events block time
+- Home-screen widgets, timer notification with pause and stop, Do Not Disturb during a session
+- Health Connect for weight and steps, voice entry
 - Share-my-week picture
-
-Needs a paid API key
-- Goal broken into stages by AI
-- Calories estimated from a photo of a meal
+- With a paid API key: goals broken into stages by AI, calories from a meal photo

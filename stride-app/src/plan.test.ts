@@ -74,3 +74,42 @@ test('score, streak and calorie target', () => {
   assert.equal(streak(new Set(['2027-01-02']), MON), 0)
   assert.equal(calorieTarget('m', 30, 180, 80, 1.2, 0), 2140)
 })
+
+import { capacity, goalProgress } from './plan.ts'
+import { insights } from './insights.ts'
+
+test('learned time, easier swap, one-week shifts, capacity and pace', () => {
+  const done = ['2026-12-21', '2026-12-22', '2026-12-23'].map((day, i): Block => ({ id: `d${i}`, day, start: 390 + 30 * i, len: 30, title: 'Run', kind: 'goal', goalId: 'Run', done: true }))
+  const early: Profile = { ...p, wake: 360 }
+  const { blocks } = buildWeek(early, [goal('Run', 2, 30)], done, MON, MON, 0)
+  assert.ok(blocks.filter(b => !b.done).every(b => b.start === 420), 'new sessions follow the usual morning time')
+
+  const g = { ...goal('Spanish', 3, 30), easy: 'Spanish podcast' }
+  const one: Block[] = [{ id: 'a', day: MON, start: 1080, len: 30, title: 'Spanish', kind: 'goal', goalId: 'Spanish' }]
+  const low = applyEnergy(p, one, MON, 'low', [g])
+  assert.equal(low.blocks[0].title, 'Spanish podcast')
+  assert.equal(applyEnergy(p, low.blocks, MON, 'ok', [g]).blocks[0].title, 'Spanish')
+
+  const shifts: Profile = { ...p, weekType: 'shifts', shiftWeeks: { [MON]: ['off', 'off', 'off', 'off', 'off', 'off', 'off'] } }
+  assert.deepEqual(busyFor(shifts, MON), [])
+  assert.equal(busyFor(shifts, '2027-01-11').length, 1)
+
+  assert.equal(capacity(p, [goal('Gym', 3, 60)], [], MON, MON, 0).over, false)
+  assert.equal(capacity(p, [goal('Everything', 14, 600)], [], MON, MON, 0).over, true)
+  // Two weeks in, 2 of 36 sessions done: one a week, so far later than the 10 weeks left.
+  const slow = goalProgress(goal('Spanish', 3, 30), one.map(b => ({ ...b, done: true })).concat({ ...one[0], id: 'b', done: true }), '2027-01-18')
+  assert.ok(slow.lateWeeks! > 10)
+})
+
+test('insights need enough data and then report the gap', () => {
+  assert.deepEqual(insights({ blocks: [], energy: {}, tx: [], food: [] }, MON), [])
+  const blocks: Block[] = []
+  for (let i = 0; i < 6; i++) {
+    const day = `2026-12-${14 + i}`
+    blocks.push({ id: `m${i}`, day, start: 420, len: 30, title: 'A', kind: 'goal', goalId: 'A', done: true })
+    blocks.push({ id: `e${i}`, day, start: 1200, len: 30, title: 'A', kind: 'goal', goalId: 'A', done: i === 0 })
+  }
+  const found = insights({ blocks, energy: {}, tx: [], food: [] }, MON)
+  assert.equal(found.length, 1)
+  assert.match(found[0], /100% of sessions planned before noon and 17% of those in the evening/)
+})
