@@ -78,8 +78,9 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
       <a href={`/essays/${first.entry.data.id}/`} class="card-small ic" style={ic('book')}>Start reading: {first.entry.data.title} →</a>
     )}
 
-    <!-- Tools for handing the card on. Closed for visitors; the script opens it when the page runs as the installed app. -->
-    <details id="card-share">
+    <!-- Ilias's own tools for handing the card out. Hidden from visitors: the script reveals them
+         in the installed app, or after one visit to /card/?me (remembered on that device). -->
+    <details id="card-share" hidden>
       <summary class="card-small">Share this card</summary>
       <div style="display:flex;flex-direction:column;align-items:center;gap:clamp(1rem,2.5vh,1.4rem);margin-top:clamp(1.2rem,3vh,1.8rem);">
         <!-- Names the event you're at. The QR, the link and the NFC tag then carry it, and the other person's card gets stamped with it. -->
@@ -96,7 +97,7 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
       </div>
     </details>
 
-    <button type="button" class="xr-toggle card-small" style="background:none;cursor:pointer;">See what this card is doing to you</button>
+    <button type="button" class="xr-toggle card-small" style="background:none;cursor:pointer;">See this card's tricks</button>
 
     <a href="/" class="card-small">The site</a>
   </section>
@@ -106,6 +107,8 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
 <style>
   .card-page { min-height: 78svh; display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(1.4rem, 3.5vh, 2.2rem); padding: clamp(6rem, 12vh, 9rem) clamp(22px, 6vw, 64px) clamp(4rem, 8vw, 6rem); }
   .card-small { font-family: var(--mono); font-size: var(--fs-xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ash); border: 0; border-bottom: 1px solid var(--coal-line); padding: 0 0 4px; }
+  /* Full width, so the tools inside centre on the page instead of overflowing a shrink-wrapped box. */
+  #card-share { width: 100%; }
   summary.card-small { display: inline-block; cursor: pointer; list-style: none; }
   summary.card-small::-webkit-details-marker { display: none; }
 
@@ -185,6 +188,9 @@ const ic = (name: keyof typeof paths) => `--ic:${url(paths[name])};`;
     const share = document.getElementById('card-share') as HTMLDetailsElement | null;
     if (!share) return; // not the card page
     const standalone = matchMedia('(display-mode: standalone)').matches;
+    // Not a lock, only tidiness: nothing in here is secret, it just means nothing to a visitor.
+    if (standalone || new URLSearchParams(location.search).has('me')) localStorage.setItem('card-owner', '1');
+    share.hidden = !localStorage.getItem('card-owner');
     if (standalone) share.open = true;
 
     const vc = document.getElementById('vc')!;
