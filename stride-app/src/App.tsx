@@ -7,19 +7,17 @@ import { EARN, POINTS_PER_MIN, getState, nowMin, postBills, today, update, useSt
 import Today from './Today.tsx'
 import Plan, { propose } from './Plan.tsx'
 import Focus, { finish, pauseTimer, stopTimer } from './Focus.tsx'
-import { cloudReady, join, latest, sync } from './cloud.ts'
+import { cloudReady, latest, sync } from './cloud.ts'
 import { calendarBlocks, healthData, native, unlock, widget } from './native.ts'
 import Money from './Money.tsx'
 import Food from './Food.tsx'
-import Me, { ProfileForm } from './Me.tsx'
+import Me, { ProfileForm, SignIn } from './Me.tsx'
 import { Field, Ico, Num, lookSrc } from './ui.tsx'
 
 function Welcome() {
   const s = useStore()
   const [p, setP] = useState<Profile>(s.profile)
   const [goal, setGoal] = useState({ name: '' })
-  const [code, setCode] = useState('')
-  const [err, setErr] = useState('')
   const start = () => update(st => {
     st.profile = { ...p, name: p.name.trim() }
     if (goal.name.trim())
@@ -39,12 +37,8 @@ function Welcome() {
       <button className="primary wide" onClick={start}>Plan my week</button>
       {cloudReady && (
         <>
-          <p className="muted">Already use Stride on another phone?</p>
-          <div className="row">
-            <input aria-label="Sync code" value={code} onChange={e => setCode(e.target.value)} placeholder="Sync code" />
-            <button disabled={code.trim().length < 20} onClick={() => join(code).catch(e => setErr((e as Error).message))}>Restore</button>
-          </div>
-          {err && <p role="alert">{err}</p>}
+          <p className="muted">Already use Stride on another device?</p>
+          <SignIn mustExist />
         </>
       )}
     </main>
@@ -72,6 +66,12 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [s.lock])
+  // Coming back to the app picks up what another device changed.
+  useEffect(() => {
+    const onVis = () => { if (!document.hidden) sync().catch(() => {}) }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
   useEffect(() => { if (locked) unlock().then(ok => ok && setLocked(false)) }, [locked])
 
   // Online backup: once on launch, then shortly after each change.

@@ -1,5 +1,5 @@
 // Online backup and update check, both through the user's own Supabase project.
-// The backup is encrypted on the phone with a key made from the sync code; the server only sees a hash of the code.
+// The copy is encrypted on the device with a key made from the email and password; the server only sees a hash of that key.
 import { adopt, backupJson, getState, update } from './store.ts'
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -30,7 +30,12 @@ export async function open(code: string, data: string) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv) }, await keyOf(code), fromB64(body)))
 }
 
-export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('').replace(/(.{5})(?=.)/g, '$1-')
+/** The secret every device of one account shares. Slow on purpose, so a stolen copy cannot be guessed quickly. */
+export async function secretOf(email: string, password: string) {
+  const base = await crypto.subtle.importKey('raw', bytes(password), 'PBKDF2', false, ['deriveBits'])
+  return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(`stride:${email.trim().toLowerCase()}`), iterations: 310_000 }, base, 256)))
+}
+export const accountEmail = () => localStorage.getItem('stride.account') ?? ''
 
 /** Newest copy wins: pulls when the online copy is newer, pushes when this phone is. */
 export async function sync(): Promise<'pulled' | 'pushed' | 'same' | 'off'> {
@@ -43,14 +48,18 @@ export async function sync(): Promise<'pulled' | 'pushed' | 'same' | 'off'> {
   return 'pushed'
 }
 
-/** Replaces this phone's data with the backup stored under a code from another phone. */
-export async function join(code: string) {
-  code = code.trim().toLowerCase()
+/** Signs this device in. A new device takes the online copy; a device with data keeps whichever copy is newer. */
+export async function signIn(email: string, password: string, mustExist: boolean) {
+  if (!/^\S+@\S+\.\S+$/.test(email.trim())) throw new Error('Enter your email address.')
+  if (password.length < 8) throw new Error('Use a password of at least 8 characters.')
+  const code = await secretOf(email, password)
   const [remote] = await rpc<{ rev: number; data: string }[]>('stride_pull', { p_id: await idOf(code) })
-  if (!remote) throw new Error('No backup found for that code.')
-  adopt(await open(code, remote.data), code)
+  if (mustExist && !remote) throw new Error('No account found with that email and password.')
+  localStorage.setItem('stride.account', email.trim().toLowerCase())
+  if (mustExist) adopt(await open(code, remote.data), code)
+  else { update(s => { s.syncCode = code }); await sync() }
 }
-export const leave = () => update(s => { s.syncCode = undefined })
+export const leave = () => { localStorage.removeItem('stride.account'); update(s => { s.syncCode = undefined }) }
 
 const newer = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }) > 0
 export async function latest(): Promise<{ version: string; url: string } | null> {

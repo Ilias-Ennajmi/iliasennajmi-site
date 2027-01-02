@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { DAY_NAMES, addDays, toDate, uid, weekStart, type Profile, type Shift } from './plan.ts'
 import { insights } from './insights.ts'
-import { VERSION, cloudReady, join, latest, leave, newCode, sync } from './cloud.ts'
+import { VERSION, accountEmail, cloudReady, latest, leave, signIn, sync } from './cloud.ts'
 import { canLock, dnd, native } from './native.ts'
 import { shareWeek } from './share.ts'
 import { propose } from './Plan.tsx'
@@ -40,6 +40,25 @@ export function ProfileForm({ p, set, brief }: { p: Profile; set: (patch: Partia
   )
 }
 
+export function SignIn({ mustExist = false, onDone }: { mustExist?: boolean; onDone?: () => void }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  return (
+    <form className="signin" onSubmit={e => {
+      e.preventDefault()
+      setBusy(true); setErr('')
+      signIn(email, password, mustExist).then(onDone, e => setErr((e as Error).message)).finally(() => setBusy(false))
+    }}>
+      <Field label="Email"><input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></Field>
+      <Field label="Password"><input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+      <button disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+      {err && <p role="alert">{err}</p>}
+    </form>
+  )
+}
+
 export default function Me({ back, go }: { back: () => void; go: (tab: string) => void }) {
   const s = useStore()
   const day = today()
@@ -51,7 +70,6 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
   const [msg, setMsg] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
   const [thisWeek, setThisWeek] = useState(false)
-  const [code, setCode] = useState('')
   const [cloud, setCloud] = useState('')
   const [bio, setBio] = useState(false)
   useEffect(() => { canLock().then(setBio) }, [])
@@ -136,25 +154,19 @@ export default function Me({ back, go }: { back: () => void; go: (tab: string) =
 
       {cloudReady && (
         <>
-          <h2>Online backup</h2>
+          <h2>Account</h2>
           {s.syncCode ? (
             <>
-              <p className="muted">On. Your data is encrypted on this phone before it is sent. Keep this code: it is the only way to restore on another phone.</p>
-              <p className="code" aria-label="Sync code">{s.syncCode}</p>
+              <p className="muted">Signed in{accountEmail() ? ` as ${accountEmail()}` : ' with a sync code'}. Your data is encrypted on this device before it is sent, and follows you to any device you sign in on.</p>
               <div className="row wrap">
                 <button onClick={() => run(sync(), 'Done.')}>Sync now</button>
-                <button onClick={() => navigator.clipboard?.writeText(s.syncCode!).then(() => setCloud('Code copied.'))}>Copy code</button>
-                <button className="danger" onClick={() => { leave(); setCloud('Online backup turned off. The online copy is kept.') }}>Turn off</button>
+                <button className="danger" onClick={() => { leave(); setCloud('Signed out. Your data stays on this device and online.') }}>Sign out</button>
               </div>
             </>
           ) : (
             <>
-              <p className="muted">Keeps an encrypted copy online and updates it as you use the app.</p>
-              <button onClick={() => { update(st => { st.syncCode = newCode() }); run(sync(), 'Done.') }}>Turn on online backup</button>
-              <div className="row">
-                <input aria-label="Sync code from another phone" value={code} onChange={e => setCode(e.target.value)} placeholder="Code from another phone" />
-                <button disabled={code.trim().length < 20} onClick={() => run(join(code), 'Restored from the online backup.')}>Restore</button>
-              </div>
+              <p className="muted">Sign in to keep an encrypted copy online and use Stride on your other devices. There is no password reset: if you forget it, sign in again from a device that still has your data.</p>
+              <SignIn onDone={() => setCloud('Signed in.')} />
             </>
           )}
           {cloud && <p role="status">{cloud}</p>}

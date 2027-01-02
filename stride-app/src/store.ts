@@ -231,6 +231,7 @@ export const moneyCsv = (s: State) =>
   ['date,type,category,amount,note', ...s.tx.map(t => [t.day, t.type, t.cat, t.amount, `"${t.note.replaceAll('"', '""')}"`].join(','))].join('\n')
 export function resetAll() {
   localStorage.removeItem(KEY)
+  localStorage.removeItem('stride.account')
   state = blank()
   subs.forEach(f => f())
 }
